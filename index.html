@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sugar Factory: Photosynthesis Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat field-lab mission for 9th graders; friendly, never cluttered
+   IDEA: a working plant you operate, zooming leaf -> cell -> chloroplast like the class graphic notes
+   PICTURE: the live stage — plant, cell, chloroplast map — that students drag, click and run
+   COLOUR and TYPE: the notes' colour code (reactants red, products blue, short-term orange, long-term purple, acceptors brown, chloroplast green, stroma yellow); Fredoka + Nunito
+   LAYOUT: deep-green mission rail; simulation left, mission card always on the right */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f9ef,#0c1611);--card:light-dark(#ffffff,#14221a);--ink:light-dark(#15301f,#e3f3e7);--mute:light-dark(#587062,#9fb8a8);--line:light-dark(#d4e5cf,#29402f);
+--re:light-dark(#d62828,#ff7a7a);--pr:light-dark(#1971c2,#5fb3ff);--st:light-dark(#e8590c,#ffa94d);--lt:light-dark(#6741d9,#a48bff);--ea:light-dark(#8d5a2b,#d29a62);--cp:light-dark(#2b8a3e,#5fd37a);--sm:light-dark(#fff8d6,#2b2a14);
+--deep:#173f2a;--okb:light-dark(#e6f6e9,#173323);--nob:light-dark(#fdecec,#3a1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap;padding:12px max(3vw,14px);background:var(--deep);color:#fff}
+.top h1{font-size:22px;display:flex;align-items:center;gap:10px}
+.top h1 svg{width:30px;height:30px}
+.rail{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;flex:1}
+.rail li{font:700 13px Nunito,system-ui,sans-serif;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.1);color:#cfe7d6}
+.rail li.now{background:#ffd43b;color:#2b2100}.rail li.done{background:#2f9e44;color:#fff}
+.rail li.open{background:transparent;box-shadow:inset 0 0 0 2px #ffd43b;color:#ffd43b}
+.rail li:has(button){padding:0}.rail button{font:inherit;color:inherit;background:none;border:0;padding:5px 11px;border-radius:99px;cursor:pointer;min-height:30px}
+.rail button:hover{text-decoration:underline}.rail button:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+.home{display:flex;align-items:center;gap:10px;font:inherit;color:inherit;background:none;border:0;padding:4px 6px;margin:-4px -6px;border-radius:10px;cursor:pointer}.home svg{width:30px;height:30px}
+.home.on:hover{background:rgba(255,255,255,.12)}.home:not(.on){cursor:default}.home:focus-visible{outline:3px solid #ffd43b}
+.chip{font:800 14px Nunito,system-ui,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px;white-space:nowrap}
+.app{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:18px;padding:18px max(3vw,14px) 40px;max-width:1440px;margin:0 auto;align-items:start}
+.stagewrap{background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(20,60,30,.45)}
+#stage{position:relative;aspect-ratio:800/520;overflow:hidden;background:var(--card)}
+#stage>svg{display:block;width:100%;height:100%}
+#tray{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px;border-top:1px dashed var(--line);min-height:72px;align-items:center}
+#tray:empty::before{content:"Follow the mission card →";color:var(--mute);font-weight:700}
+.tok{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:6px 16px 6px 10px;border-radius:99px;border:2.5px solid currentColor;background:var(--card);font:800 15px Nunito,system-ui,sans-serif;cursor:grab;touch-action:none;user-select:none;transition:transform .15s}
+.tok span{color:var(--ink)}.tok:hover{transform:translateY(-2px)}
+.tok .ic{width:28px;height:28px;flex:none}
+.tok.re{color:var(--re)}.tok.pr{color:var(--pr)}.tok.st{color:var(--st)}.tok.lt{color:var(--lt)}.tok.ea{color:var(--ea)}.tok.su{color:#e8a700}.tok.cp{color:var(--cp)}.tok.k{color:var(--ink)}
+.tok.used{opacity:.3;cursor:default;text-decoration:line-through;transform:none}
+.tok.sel{outline:3px solid var(--ink);outline-offset:3px}
+.tok:focus-visible,.btn:focus-visible,.opt:focus-visible,.seqb:focus-visible{outline:3px solid #ffd43b;outline-offset:2px}
+.ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg) scale(1.06);box-shadow:0 12px 24px -8px rgba(0,0,0,.4)}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+.navrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.navrow .btn{align-self:auto}
+.tbar{display:grid;gap:8px;background:color-mix(in srgb,#ffd43b 30%,var(--card));border-radius:14px;padding:10px 12px;font-weight:800;font-size:14px}
+.tbar[hidden]{display:none}.tbar select{font:700 14px Nunito,system-ui,sans-serif;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-height:40px}
+.tbar .row{display:flex;gap:8px;flex-wrap:wrap}.tbar button{min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--ink);background:var(--card);font:800 14px Nunito,system-ui,sans-serif;cursor:pointer}
+.kick{font:800 13px Nunito,system-ui,sans-serif;color:var(--cp)}
+.panel h2{font-size:30px}
+#pbody p{margin:0 0 10px}#pbody p:last-child{margin-bottom:0}
+.task{background:color-mix(in srgb,#ffd43b 22%,var(--card));border-radius:12px;padding:10px 14px}
+.info{background:color-mix(in srgb,var(--cp) 10%,var(--card));border-radius:12px;padding:12px 14px}
+.fb{border-radius:12px;padding:10px 14px;font-weight:600}
+.fb.ok{background:var(--okb)}.fb.no{background:var(--nob)}
+.note{border:1.5px dashed var(--cp);border-radius:14px;padding:12px 14px;font-size:15px}
+.note .nh{font:600 15px Fredoka,Nunito,system-ui,sans-serif;color:var(--cp);margin-bottom:4px}
+.note ol,.note ul{margin:4px 0 0;padding-left:20px}
+.btn{align-self:flex-start;min-height:48px;padding:10px 22px;border:0;border-radius:14px;background:var(--cp);color:#fff;font:600 18px Fredoka,Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #1b5e2c}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1b5e2c}
+.btn.ghostb{background:transparent;color:var(--ink);box-shadow:none;border:2px solid var(--line)}
+.cre{color:var(--re);font-weight:800}.cpr{color:var(--pr);font-weight:800}.cst{color:var(--st);font-weight:800}.clt{color:var(--lt);font-weight:800}.cea{color:var(--ea);font-weight:800}.ccp{color:var(--cp);font-weight:800}
+.qn{font:800 13px Nunito,system-ui,sans-serif;color:var(--mute)}
+.qq{font:700 19px/1.4 Nunito,system-ui,sans-serif}
+.opts{display:grid;gap:8px}
+.opt,.seqb{text-align:left;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font:700 16px Nunito,system-ui,sans-serif;cursor:pointer}
+.opt:hover:not(:disabled),.seqb:hover:not(:disabled){border-color:var(--cp)}
+.opt.right{border-color:var(--cp);background:var(--okb)}.opt.wrong{border-color:var(--re);background:var(--nob)}
+.seq{display:grid;gap:8px}.seqb.done{border-color:var(--cp);background:var(--okb);cursor:default}
+.seqb b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--cp);color:#fff;margin-right:6px;font-size:13px}
+label.f{display:block;font-weight:800;margin-bottom:4px}
+input[type=text]{width:100%;font:700 17px Nunito,system-ui,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=text]:focus{outline:3px solid #ffd43b;border-color:var(--cp)}
+.lvls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lvl{border:2.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card);text-align:left;cursor:pointer;min-height:44px}
+.lvl b{display:block;font:600 20px Fredoka,Nunito,system-ui,sans-serif}.lvl small{color:var(--mute);font-weight:700}
+.lvl[aria-pressed=true]{border-color:var(--cp);background:var(--okb)}
+.link{background:none;border:0;padding:6px 0;color:var(--mute);font-weight:700;text-decoration:underline;cursor:pointer;align-self:flex-start;min-height:44px}
+/* sliders + meters */
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.sl label{font-weight:800}.sl output{font:800 15px Nunito,system-ui,sans-serif;white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--cp);height:30px}
+.sl.off{opacity:.4}
+.meter{display:grid;grid-template-columns:8.2em minmax(0,1fr) 3em;gap:8px;align-items:center;font-weight:800;font-size:14px}
+.meter .bar{height:16px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:9px;transition:width .25s}
+.meter b{text-align:right}
+.mO i{background:var(--pr)}.mG i{background:var(--lt)}
+/* stage: equation board */
+.eqb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2.4vw,22px);padding:4% 4%;background:linear-gradient(var(--card),color-mix(in srgb,var(--cp) 8%,var(--card)))}
+.eqb h3{font-size:clamp(18px,2.6vw,28px);text-align:center}
+.eqg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:clamp(4px,1vw,10px);align-items:center;text-align:center;font:800 clamp(13px,1.9vw,20px) Nunito,system-ui,sans-serif}
+.slot{min-height:clamp(40px,6vw,62px);border:2.5px dashed var(--mute);border-radius:12px;display:grid;place-items:center;padding:4px 6px;font:800 clamp(12px,1.7vw,19px) Nunito,system-ui,sans-serif;line-height:1.15;cursor:pointer}
+.slot.r{border-color:var(--re);color:var(--re)}.slot.p{border-color:var(--pr);color:var(--pr)}
+.slot.full{border-style:solid;background:color-mix(in srgb,currentColor 9%,var(--card))}
+.slot.lock{opacity:.35;border-style:dotted}
+.arr{display:grid;justify-items:center;font:800 clamp(11px,1.4vw,15px) Nunito,system-ui,sans-serif;color:#e8a700}
+.arr svg{width:clamp(40px,7vw,80px);height:18px}
+.eqlab{display:grid;grid-template-columns:1fr 1fr;text-align:center;font:600 clamp(15px,2vw,22px) Fredoka,Nunito,system-ui,sans-serif}
+.energy{justify-self:center;text-align:center;font:700 clamp(14px,2vw,20px) Nunito,system-ui,sans-serif;padding:10px 18px;border-radius:14px;background:color-mix(in srgb,#ffd43b 25%,var(--card))}
+.slot.hot,body.dragging .slot:not(.full):not(.lock),body.picking .slot:not(.full):not(.lock){border-color:#f08c00;background:color-mix(in srgb,#f08c00 10%,var(--card))}
+/* svg */
+.scene{transition:transform .6s ease-in,opacity .6s ease-in}
+.scene.zooming{transform:scale(4.5);opacity:0}
+.arrive{animation:arrive .55s ease-out both}
+@keyframes arrive{from{transform:scale(.35);opacity:0}}
+.t{font:800 15px Nunito,sans-serif;fill:var(--ink)}.c{text-anchor:middle}.e{text-anchor:end}
+.th{font:600 19px Fredoka,sans-serif;fill:var(--ink)}.ts{font:800 12.5px Nunito,sans-serif;fill:var(--mute)}
+.tk{fill:#15301f}.tw{fill:#fff}.tre{fill:var(--re)}.tpr{fill:var(--pr)}.tlt{fill:var(--lt)}.tst{fill:var(--st)}.tea{fill:var(--ea)}
+.ar{fill:none;stroke-width:4;stroke-linecap:round}
+.ar.R{stroke:#e03131}.ar.B{stroke:#1c7ed6}.ar.O{stroke:#f08c00}.ar.N{stroke:#8d5a2b}.ar.P{stroke:#7048e8}.ar.K{stroke:var(--ink)}.ar.Y{stroke:#f59f00}
+.sky{fill:url(#skyG)}.sky.dull{fill:#ced4da}.ground{fill:#9c7a54}.grass{fill:#5c9e43}
+.stem{fill:none;stroke:#2b8a3e;stroke-width:10;stroke-linecap:round}
+.pot{fill:#d9773a;stroke:#a8501d;stroke-width:3}.potrim{fill:#e8935a;stroke:#a8501d;stroke-width:3}
+.glowing{animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 3px #ffe066)}to{filter:drop-shadow(0 0 14px #ffd43b)}}
+.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+.bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.spin{animation:spin 7s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cpo{fill:var(--sm);stroke:var(--cp);stroke-width:5;stroke-dasharray:2 10;stroke-linecap:round}
+.dv{stroke:var(--mute);stroke-width:2;stroke-dasharray:6 7}
+.thy{fill:#8ce99a;stroke:#2b8a3e;stroke-width:2}
+.bx rect{stroke-width:2.5}.bx.N rect{fill:color-mix(in srgb,#8d5a2b 18%,var(--card));stroke:#8d5a2b}.bx.O rect{fill:color-mix(in srgb,#f08c00 20%,var(--card));stroke:#f08c00}
+.bx.off rect{fill:none;stroke-dasharray:5 5;opacity:.5}.bx.off text{opacity:.3}
+.dim{opacity:.25}
+.etc{fill:none;stroke:#e03131;stroke-width:2.5;stroke-dasharray:4 6;opacity:.7}
+.eon circle{fill:#ffd43b;stroke:#e8590c;stroke-width:2}.te{font:800 11px Nunito,system-ui,sans-serif;fill:#5c2b00}
+.node{fill:var(--card);stroke:var(--ink);stroke-width:2.5}.nodeg{opacity:.3;transition:opacity .4s}.nodeg.on{opacity:1}
+.n5{fill:color-mix(in srgb,#adb5bd 30%,var(--card))}.nP{fill:color-mix(in srgb,#ffd43b 30%,var(--card))}
+.cyc{fill:none;stroke:var(--ink);stroke-width:3.5;stroke-dasharray:16 9}
+.rub{font:800 13px Nunito,system-ui,sans-serif;fill:var(--ink)}.rub.on{fill:#c2255c}
+.cellbg{fill:var(--card)}.cyto{fill:#f4fce3}
+.cwall{fill:none;stroke:#94d82d;stroke-width:14;pointer-events:stroke}.cmem{fill:none;stroke:#5c940d;stroke-width:5;pointer-events:stroke}
+.vac{fill:#d0ebff;stroke:#74c0fc;stroke-width:3}.nuc{fill:#e5dbff;stroke:#845ef7;stroke-width:3}.nucl{fill:#b197fc}
+.mito{fill:#ffd8a8;stroke:#e8590c;stroke-width:3}.cris{fill:none;stroke:#e8590c;stroke-width:2}
+.golgi{fill:none;stroke:#f783ac;stroke-width:6;stroke-linecap:round}.rib{fill:#868e96}
+.chl{fill:#69db7c;stroke:#2b8a3e;stroke-width:3}.grs rect{fill:#2b8a3e}
+[data-org]{cursor:pointer}[data-org]:hover{filter:drop-shadow(0 0 5px rgba(0,0,0,.35))}
+.picked .chl{stroke:#ffd43b;stroke-width:6}
+.lab{font:800 15px Nunito,system-ui,sans-serif;fill:#15301f;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.co{fill:#2b8a3e}.ci{fill:#8ce99a}.cs{fill:#fff8d6}.lam{fill:none;stroke:#94d82d;stroke-width:8;stroke-linecap:round}
+.thy2{fill:#c0eb75;stroke:#5c940d;stroke-width:1.5}
+.hl{fill:#f783ac!important;stroke:#a61e4d!important}.hlS{fill:#ffc9de!important}
+.lead{stroke:var(--ink);stroke-width:2}.dot{fill:var(--ink)}
+.lb rect{fill:var(--card);stroke:var(--ink);stroke-width:2}
+.zone{fill:transparent;stroke:var(--mute);stroke-width:2.5;stroke-dasharray:9 7;cursor:pointer}
+.zbox{fill:var(--card)}
+.zone.click{stroke:#f08c00;stroke-width:3.5;animation:march .9s linear infinite}
+body.dragging .zone,body.picking .zone{stroke:#f08c00;stroke-width:3.5;animation:march .9s linear infinite}
+.zone.hot{fill:rgba(240,140,0,.2)}
+@keyframes march{to{stroke-dashoffset:-32}}
+.zt{font:800 14px Nunito,system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+.bub{fill:#d0ebff;stroke:#1c7ed6;stroke-width:2}
+.nudge{animation:nudge 1.4s ease-in-out infinite}@keyframes nudge{50%{opacity:.45}}
+.nudgebox{animation:pulsebox 1.2s ease-in-out 3}@keyframes pulsebox{50%{box-shadow:0 0 0 6px color-mix(in srgb,#ffd43b 60%,transparent)}}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(8,24,14,.55);display:grid;place-items:center;padding:16px}
+.ov[hidden]{display:none}
+.ovc{background:var(--card);border-radius:22px;padding:22px;max-width:680px;width:100%;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.ovc h3{font-size:26px}
+.rtfig{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.rtfig svg{display:block;width:100%;height:auto;max-height:300px}
+.cert{display:grid;gap:10px}
+.cert .nm{font:700 clamp(28px,4vw,40px) Fredoka,Nunito,system-ui,sans-serif;color:var(--cp);line-height:1.05}
+.cert dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.cert dt{color:var(--mute);font-weight:800}.cert dd{margin:0;font-weight:800}
+.code{font:700 clamp(24px,3.4vw,32px) Fredoka,Nunito,system-ui,sans-serif;letter-spacing:.04em;background:color-mix(in srgb,#ffd43b 28%,var(--card));border-radius:14px;padding:10px 16px;text-align:center;white-space:nowrap;overflow-x:auto}
+.vr{border-radius:12px;padding:12px 14px;font-weight:700}
+@media(max-width:900px){.app{gap:10px;padding:10px 10px 30px;grid-template-columns:minmax(0,1.45fr) minmax(220px,1fr)}.panel{padding:14px;gap:10px;font-size:15px}.panel h2{font-size:22px}.tok{min-height:40px;font-size:13px;padding:4px 12px 4px 8px}.tok .ic{width:22px;height:22px}#tray{gap:6px;padding:8px}.btn{font-size:16px;padding:8px 14px;min-height:44px}.opt,.seqb{font-size:14px;padding:8px 10px}.qq{font-size:16px}}
+@media(max-width:600px){.panel h2{font-size:19px}.top h1{font-size:19px}.rail{display:none}.lvls{grid-template-columns:1fr}.app{grid-template-columns:minmax(0,1.2fr) minmax(190px,1fr)}.panel{font-size:14px;padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
+<header class="top">
+  <h1><button class="home" id="home" type="button" title="Back to the start"><svg viewBox="0 -40 130 80" aria-hidden="true"><use href="#leaf" x="0" y="-40" width="130" height="80"/></svg>Sugar Factory</button></h1>
+  <ol class="rail" id="rail"></ol>
+  <span class="chip" id="chip" hidden></span>
+</header>
+<main class="app">
+  <section class="stagewrap" aria-label="Simulation">
+    <div id="stage"></div>
+    <div id="tray" aria-label="Items to drag"></div>
+  </section>
+  <aside class="panel" aria-live="polite">
+    <div class="tbar" id="tbar" hidden><span>Teacher mode — nothing is scored or saved</span><select id="jump" aria-label="Jump to a step"></select><div class="row"><button type="button" id="auto">▶ Show me this step</button><button type="button" id="texit">Exit teacher mode</button></div></div>
+    <div class="kick" id="kick"></div>
+    <h2 id="ptitle"></h2>
+    <div id="pbody"></div>
+    <div class="fb" id="pfb" hidden></div>
+    <div class="note" id="pnote" hidden></div>
+    <div class="navrow"><button class="btn ghostb" id="prev" type="button" hidden>← Previous step</button><button class="btn" id="next" type="button" hidden>Continue</button></div>
+  </aside>
+</main>
+<div class="ov" id="rt" hidden></div>
+<div class="ov" id="so" hidden><div class="ovc" role="dialog" aria-modal="true" aria-labelledby="soh" style="max-width:440px"><h3 id="soh">Start over?</h3><p style="margin:0">This takes you back to the beginning so you can choose your class level again. <b>Your progress and score in this mission will be erased.</b></p><div class="navrow"><button class="btn" id="soyes" type="button">Yes, start over</button><button class="btn ghostb" id="sono" type="button">No, keep going</button></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),tray=$('#tray'),pb=$('#pbody'),pfb=$('#pfb'),pnote=$('#pnote'),nextBtn=$('#next');
+const S={level:'A',st:0,si:0,qk:0,q:0,first:0,retries:0,slips:0,t0:Date.now(),cert:null,done:{},ans:{},teacher:0};
+const H=()=>S.level==='H';
+const lv=(a,h)=>H()?h:a;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='sugarfactory-v1';
+const save=()=>{if(S.teacher)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+
+/* ---------- shared drawings ---------- */
+const star=Array.from({length:24},(_,i)=>{const a=i*Math.PI/12,r=i%2?33:48;return `${(Math.cos(a)*r).toFixed(1)},${(Math.sin(a)*r).toFixed(1)}`}).join(' ');
+const CL=[[-30,8,18],[-10,-8,22],[14,-10,20],[34,6,16],[-12,14,16],[14,14,17]];
+const mk=(id,col)=>`<marker id="${id}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${col}"/></marker>`;
+$('#defs').innerHTML=`
+<linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#e7f5ff"/></linearGradient>
+<symbol id="sun" viewBox="-50 -50 100 100"><polygon points="${star}" fill="#ffd43b" stroke="#f59f00" stroke-width="2"/><circle r="29" fill="#ffe066" stroke="#fab005" stroke-width="3"/></symbol>
+<symbol id="drop" viewBox="-30 -40 60 80"><path d="M0,-36 C14,-14 26,0 26,14 A26,26 0 0 1 -26,14 C-26,0 -14,-14 0,-36Z" fill="#74c0fc" stroke="#1c7ed6" stroke-width="3"/><path d="M-12,8 C-12,0 -8,-6 -4,-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/></symbol>
+<symbol id="cloud" viewBox="-56 -36 112 72">${CL.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r+3.5}" fill="currentColor"/>`).join('')}${CL.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`).join('')}</symbol>
+<symbol id="cup" viewBox="-40 -48 80 92"><path d="M-28,4 L28,4 L20,42 L-20,42Z" fill="#b197fc" stroke="#6741d9" stroke-width="3"/><path d="M-14,8 L-11,40 M0,8 V40 M14,8 L11,40" stroke="#6741d9" stroke-width="2"/><path d="M-33,8 C-42,-6 -26,-16 -19,-13 C-19,-30 1,-33 5,-23 C12,-40 33,-27 24,-13 C38,-13 40,6 33,8Z" fill="#fff0f6" stroke="#ae3ec9" stroke-width="3"/><circle cx="4" cy="-33" r="7" fill="#e03131"/><path d="M-18,-4 l5,-3 M-4,-12 l5,2 M10,-4 l4,-4 M18,0 l-5,-2 M-8,0 l2,4" stroke="#7048e8" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="leaf" viewBox="0 -40 130 80"><path d="M0,0 C25,-38 85,-42 128,0 C85,42 25,38 0,0Z" fill="#51cf66" stroke="#2b8a3e" stroke-width="3"/><path d="M6,0 L118,0 M40,0 L62,-18 M40,0 L62,18 M75,0 L92,-13 M75,0 L92,13" stroke="#2b8a3e" stroke-width="2" fill="none"/></symbol>
+${mk('mR','#e03131')}${mk('mB','#1c7ed6')}${mk('mO','#f08c00')}${mk('mN','#8d5a2b')}${mk('mP','#7048e8')}${mk('mY','#f59f00')}${mk('mK','var(--ink)')}`;
+const ic=(sym)=>`<svg class="ic" aria-hidden="true"><use href="#${sym}" width="100%" height="100%"/></svg>`;
+const ar=(d,c)=>`<path d="${d}" class="ar ${c}" marker-end="url(#m${c})"/>`;
+
+const plantG=glow=>`<g class="${glow?'glowing':''}"><path d="M400,398 C396,330 404,260 400,170" class="stem"/>
+${[[340,200],[300,-20],[250,205],[215,-25]].map(([y,r])=>`<use href="#leaf" x="0" y="-40" width="130" height="80" transform="translate(400,${y}) rotate(${r})"/>`).join('')}
+<use href="#leaf" x="0" y="-40" width="130" height="80" transform="translate(400,178) rotate(-90) scale(.8)"/></g>
+<path d="M322,402 L478,402 L462,505 L338,505Z" class="pot"/><rect x="312" y="388" width="176" height="26" rx="6" class="potrim"/>`;
+
+function plantScene(P,zone){
+  const sunny=P.sun||P.done;
+  return `<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="A potted plant doing photosynthesis">
+<rect width="800" height="420" class="sky ${sunny?'':'dull'}"/><rect y="404" width="800" height="14" class="grass"/><rect y="414" width="800" height="106" class="ground"/>
+${P.sun?`<g class="pop"><use href="#sun" x="28" y="16" width="140" height="140"/></g>${ar('M160,118 C215,140 262,170 292,200','R')}<text x="200" y="185" class="t tre e">sunlight</text>`:''}
+${P.co2?`<g class="pop"><use href="#cloud" x="38" y="214" width="150" height="96" style="color:#e03131"/><text x="113" y="268" class="t c tk">CO₂</text></g>${ar('M192,262 C230,262 258,258 284,252','R')}`:''}
+${P.water?`<g class="pop"><use href="#drop" x="150" y="320" width="64" height="84"/><text x="182" y="378" class="t c tw">H₂O</text></g>${ar('M214,350 C250,338 282,324 310,312','R')}`:''}
+${plantG(P.done||P.run)}
+${P.done||P.o2?`${ar('M505,178 C530,160 548,150 566,142','B')}<g class="bob"><use href="#cloud" x="566" y="70" width="140" height="90" style="color:#1c7ed6"/><text x="636" y="120" class="t c tk">O₂</text></g><text x="636" y="178" class="t c tpr">oxygen</text>`:''}
+${P.done||P.glu?`${ar('M515,282 C545,300 565,318 588,330','B')}<g class="pop"><use href="#cup" x="590" y="270" width="96" height="110"/></g><text x="638" y="400" class="t c tlt">glucose</text>`:''}
+${P.out?`<rect class="zone" data-zone="out" tabindex="0" x="548" y="52" width="236" height="362" rx="20"/><text x="666" y="40" class="lab c">products come out here</text>${P.o2||P.glu?'':`<g class="nudge" style="pointer-events:none"><text x="666" y="210" class="lab c" style="font-size:20px">Drag the 2</text><text x="666" y="236" class="lab c" style="font-size:20px;fill:#1971c2">products</text><text x="666" y="262" class="lab c" style="font-size:20px">into this box</text></g>`}`:''}
+${zone?`<ellipse class="zone" data-zone="leaf" tabindex="0" cx="400" cy="240" rx="140" ry="150"/>`:''}
+${P.zoom?`<ellipse class="zone click" data-zoom="1" cx="465" cy="290" rx="70" ry="45"/><text x="465" y="352" class="lab c">click me</text>`:''}
+</svg>`;
+}
+
+function cellSVG(){
+  const chl=[[200,125,-15],[470,118,10],[165,300,80],[405,392,-5],[630,402,15],[522,182,-30]];
+  return `<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="A plant cell">
+<rect width="800" height="520" class="cellbg"/>
+<rect x="117" y="77" width="566" height="366" rx="36" class="cyto"/>
+<g data-org="wall" data-x="400" data-y="56" data-name="cell wall"><rect x="110" y="70" width="580" height="380" rx="40" class="cwall"/></g>
+<g data-org="mem" data-x="400" data-y="465" data-name="cell membrane"><rect x="126" y="86" width="548" height="348" rx="30" class="cmem"/></g>
+<g data-org="vac" data-x="360" data-y="230" data-name="vacuole"><ellipse cx="360" cy="230" rx="165" ry="105" class="vac"/></g>
+<g data-org="nuc" data-x="575" data-y="300" data-name="nucleus"><circle cx="575" cy="300" r="60" class="nuc"/><circle cx="592" cy="290" r="18" class="nucl"/></g>
+<g data-org="mito" data-x="255" data-y="395" data-name="mitochondrion"><ellipse cx="255" cy="395" rx="40" ry="19" class="mito"/><path d="M225,395 q7,-12 15,0 t15,0 t15,0 t15,0" class="cris"/></g>
+<g data-org="mito" data-x="630" data-y="140" data-name="mitochondrion"><ellipse cx="630" cy="140" rx="38" ry="18" class="mito"/><path d="M602,140 q7,-12 14,0 t14,0 t14,0 t14,0" class="cris"/></g>
+<g data-org="golgi" data-x="650" data-y="215" data-name="Golgi body"><path d="M630,203 q20,-10 40,0 M628,215 q22,-10 44,0 M630,227 q20,-10 40,0" class="golgi"/></g>
+${[[150,210],[160,222],[540,410],[552,420],[300,110],[520,370]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" class="rib"/>`).join('')}
+${chl.map(([x,y,r])=>`<g data-org="chl" data-x="${x}" data-y="${y}" data-name="chloroplast" transform="translate(${x},${y}) rotate(${r})"><ellipse rx="42" ry="21" class="chl"/><g class="grs">${[-20,0,20].map(d=>`<rect x="${d-6}" y="-9" width="12" height="18" rx="3"/>`).join('')}</g></g>`).join('')}
+</svg>`;
+}
+
+const PARTS={
+  outer:{n:'Outer membrane',box:[30,60],a:[105,100],p:[210,156]},
+  inner:{n:'Inner membrane',box:[30,440],a:[105,440],p:[220,376]},
+  stroma:{n:'Stroma',box:[325,20],a:[400,60],p:[400,165]},
+  thylakoid:{n:'Thylakoid',box:[620,40],a:[660,80],p:[576,234]},
+  granum:{n:'Granum',box:[625,440],a:[700,440],p:[614,267]}};
+function chloroSVG(o={}){
+  const stacks=[[240,230,6],[340,200,9],[460,215,8],[565,240,5]];
+  let s=`<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="A chloroplast">
+<ellipse cx="400" cy="270" rx="280" ry="165" class="co ${o.hl==='outer'?'hl':''}"/>
+<ellipse cx="400" cy="270" rx="266" ry="151" class="ci ${o.hl==='inner'?'hl':''}"/>
+<ellipse cx="400" cy="270" rx="256" ry="141" class="cs ${o.hl==='stroma'?'hlS':''}"/>
+<path d="M240,282 L340,272 L460,277 L565,270" class="lam"/>`;
+  stacks.forEach(([x,y,n],si)=>{for(let i=0;i<n;i++){const h=(o.hl==='granum'&&si===3)||(o.hl==='thylakoid'&&si===3&&i===0);s+=`<ellipse cx="${x}" cy="${y+i*13}" rx="34" ry="9" class="thy2 ${h?'hl':''}"/>`}});
+  if(o.labels||o.zones){
+    s+=`<path d="M606,232 h8 v70 h-8" fill="none" class="lead"/>`;
+    for(const [k,P] of Object.entries(PARTS)){
+      if(o.only&&!o.only.includes(k))continue;
+      const [bx,by]=P.box;
+      s+=`<line x1="${P.a[0]}" y1="${P.a[1]}" x2="${P.p[0]}" y2="${P.p[1]}" class="lead"/><circle cx="${P.p[0]}" cy="${P.p[1]}" r="4.5" class="dot"/>`;
+      if(o.zones&&!(o.placed||{})[k]) s+=`<rect x="${bx}" y="${by}" width="150" height="40" rx="9" class="zone zbox" data-zone="${k}" tabindex="0"/>`;
+      else s+=`<g class="lb"><rect x="${bx}" y="${by}" width="150" height="40" rx="9"/><text x="${bx+75}" y="${by+26}" class="t c">${P.n}</text></g>`;
+    }
+  }
+  return s+'</svg>';
+}
+
+/* chloroplast map (stations 3-5) */
+function mapSVG(m={},z=[]){
+  const h=H();
+  const box=(x,y,t,c,on)=>`<g class="bx ${c} ${on?'':'off'}"><rect x="${x}" y="${y}" width="90" height="34" rx="7"/><text x="${x+45}" y="${y+23}" class="t c">${t}</text></g>`;
+  let s=`<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="Map of the reactions inside a chloroplast">
+<text x="250" y="36" class="th c">Light-dependent reactions</text><text x="250" y="57" class="ts c">in the thylakoid membrane</text>
+<text x="565" y="36" class="th c">Light-independent reactions</text><text x="565" y="57" class="ts c">Calvin cycle (dark reactions) · in the stroma</text>
+<ellipse cx="400" cy="285" rx="300" ry="190" class="cpo"/><line x1="400" y1="98" x2="400" y2="472" class="dv"/>`;
+  // left side
+  s+=`<g class="${m.dimL?'dim':''}">`;
+  if(m.sun) s+=`<g class="pop"><use href="#sun" x="20" y="40" width="110" height="110"/></g>${ar('M100,118 L160,222','R')}`;
+  if(m.water) s+=`<g class="pop"><use href="#drop" x="22" y="243" width="64" height="84"/><text x="54" y="301" class="t c tw">H₂O</text></g>${ar('M88,288 L158,288','R')}`;
+  s+=`<g class="${m.glow?'glowing':''}">${[240,264,288,312,336].map(y=>`<ellipse cx="230" cy="${y}" rx="62" ry="13" class="thy"/>`).join('')}</g>`;
+  if(m.glow) s+=`<text x="230" y="293" class="t c tk">${h?'photosystems':'chlorophyll'}</text>`;
+  if(m.etc) s+=`<path d="M170,236 C250,214 300,300 352,392" class="etc"/><g class="eon"><circle r="9"/><text y="4" class="te c">e⁻</text><animateMotion dur="2.4s" repeatCount="indefinite" path="M170,236 C250,214 300,300 352,392"/></g><text x="246" y="212" class="ts c">electron transport chain</text>`;
+  if(m.synth) s+=`<g class="pop"><circle cx="300" cy="340" r="11" fill="#f08c00" stroke="#a63f00" stroke-width="2"/><path d="M292,340 H308 M300,332 V348" stroke="#fff" stroke-width="3" class="spin"/></g><text x="316" y="345" class="ts" style="font-size:11px">ATP synthase</text>`;
+  if(m.split) s+=`<text x="152" y="398" class="ts e">H₂O splits → O₂</text>`;
+  if(m.o2===1) s+=`<g class="pop"><use href="#cloud" x="150" y="368" width="84" height="54" style="color:#1c7ed6"/><text x="192" y="401" class="t c tk">O₂</text></g>`;
+  if(m.o2===2) s+=`${ar('M182,352 L118,440','B')}<g class="bob"><use href="#cloud" x="30" y="438" width="118" height="76" style="color:#1c7ed6"/><text x="89" y="482" class="t c tk">O₂</text></g>`;
+  s+='</g>';
+  s+=ar('M352,150 C302,160 284,196 272,224','N');
+  if(m.made||m.bA||m.bN) s+=ar('M296,350 C320,372 336,388 352,398','O');
+  // middle carriers
+  s+=box(355,118,'NADP⁺','N',1)+box(355,160,'ADP','N',1)+box(355,380,'NADPH','O',m.made||m.bN)+box(355,422,'ATP','O',m.made||m.bA);
+  // right side
+  s+=`<g class="${m.dimR?'dim':''}">`;
+  if(!h){
+    s+=`<circle cx="570" cy="285" r="58" class="cyc ${m.spin?'spin':''}"/><text x="570" y="281" class="th c">Calvin</text><text x="570" y="303" class="th c">cycle</text>`;
+    if(m.toC) s+=ar('M448,402 C482,390 505,360 522,330','O');
+    if(m.back) s+=ar('M528,238 C505,196 480,170 450,160','K');
+    if(m.co2) s+=`${ar('M700,448 C668,420 640,370 612,334','R')}`;
+    if(m.glu) s+=ar('M630,285 L702,285','P');
+  }else{
+    const pent=Array.from({length:5},(_,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return `${(585+Math.cos(a)*36).toFixed(1)},${(392+Math.sin(a)*36).toFixed(1)}`}).join(' ');
+    s+=`<g class="nodeg on"><polygon points="${pent}" class="node n5"/><text x="585" y="392" class="t c" style="font-size:13px">5C</text><text x="585" y="407" class="ts c" style="font-size:11px">molecule</text><circle cx="543" cy="348" r="11" class="node"/><text x="543" y="353" class="t c" style="font-size:12px">1</text></g>
+<g class="nodeg ${m.c3?'on':''}"><polygon points="490,248 534,322 446,322" class="node"/><text x="490" y="298" class="t c" style="font-size:13px">3C</text><text x="490" y="313" class="ts c" style="font-size:11px">molecule</text><circle cx="462" cy="252" r="11" class="node"/><text x="462" y="257" class="t c" style="font-size:12px">2</text></g>
+<g class="nodeg ${m.pgal?'on':''}"><circle cx="595" cy="180" r="32" class="node nP"/><text x="595" y="185" class="t c">PGAL</text><circle cx="628" cy="148" r="11" class="node"/><text x="628" y="153" class="t c" style="font-size:12px">3</text></g>
+${ar('M550,398 C524,396 504,372 497,332','K')}<text x="515" y="428" class="rub c ${m.rub?'on':''}" style="font-size:11px">enzyme</text><text x="515" y="444" class="rub c ${m.rub?'on':''}">rubisco</text>
+${m.pgal?ar('M518,262 C536,226 552,206 566,194','K'):''}
+${m.regen?ar('M624,200 C655,256 650,322 618,368','K'):''}`;
+    if(m.toC) s+=ar('M448,404 C468,382 478,356 484,334','O');
+    if(m.back) s+=ar('M468,272 C440,238 448,206 450,198','K');
+    if(m.co2) s+=ar('M690,452 C664,438 642,424 622,410','R');
+    if(m.glu) s+=ar('M627,186 C664,198 688,228 704,252','P');
+  }
+  if(m.co2) s+=`<g class="pop"><use href="#cloud" x="688" y="436" width="104" height="66" style="color:#e03131"/><text x="740" y="475" class="t c tk">CO₂</text></g>`;
+  if(m.glu) s+=`<g class="pop"><use href="#cup" x="704" y="226" width="84" height="96"/></g><text x="746" y="340" class="t c tlt">glucose</text>`;
+  s+='</g>';
+  const Z={thyl:`<rect x="155" y="220" width="150" height="135" rx="14"`,air:`<rect x="22" y="420" width="140" height="95" rx="14"`,stroma:`<rect x="412" y="102" width="280" height="365" rx="20"`,
+    cycle:`<circle cx="570" cy="285" r="74"`,c5:`<circle cx="585" cy="392" r="46"`,c3:`<circle cx="490" cy="292" r="48"`,glu:`<rect x="700" y="222" width="96" height="132" rx="14"`,ld:`<rect x="106" y="100" width="284" height="370" rx="20"`,
+    cNADP:`<rect x="349" y="113" width="102" height="40" rx="10"`,cADP:`<rect x="349" y="155" width="102" height="40" rx="10"`};
+  z.forEach(k=>{s+=`${Z[k]} class="zone ${m.clickz?'click':''}" data-zone="${k}" tabindex="0"/>`});
+  return s+'</svg>';
+}
+
+/* final review map */
+const FZ={ld:[100,14,300,40,'Light-dependent reactions'],li:[412,14,376,40,'Light-independent reactions (Calvin cycle)'],sun:[12,66,130,38,'Sunlight'],water:[4,266,112,38,'Water'],
+  o2:[12,468,130,38,'Oxygen'],co2:[652,468,140,38,'Carbon dioxide'],glu:[690,266,106,38,'Glucose'],empty:[325,116,150,38,'ADP + NADP⁺'],charged:[325,404,150,38,'ATP + NADPH'],
+  locL:[160,322,152,34,'Thylakoid membrane'],locR:[406,282,100,34,'Stroma']};
+function finalSVG(placed,active){
+  let s=`<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="Blank photosynthesis map to label">
+<ellipse cx="400" cy="285" rx="300" ry="190" class="cpo"/><line x1="400" y1="98" x2="400" y2="472" class="dv"/>
+${[240,264,288,312,336].map(y=>`<ellipse cx="230" cy="${y-30}" rx="62" ry="13" class="thy"/>`).join('')}
+<circle cx="570" cy="265" r="54" class="cyc"/><text x="570" y="271" class="ts c">reactions</text>
+${ar('M100,106 L168,198','R')}${ar('M118,285 L162,270','R')}${ar('M170,300 C135,360 112,420 92,462','B')}
+${ar('M325,138 C290,150 280,170 272,194','N')}${ar('M320,300 C338,330 342,370 340,400','O')}${ar('M478,420 C512,400 530,350 540,318','O')}
+${ar('M536,214 C515,170 495,145 478,138','K')}${ar('M706,466 C680,420 650,360 612,306','R')}${ar('M626,276 L686,284','P')}`;
+  for(const [k,[x,y,w,hh,t]] of Object.entries(FZ)){
+    if(placed[k]) s+=`<g class="lb pop"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="9"/><text x="${x+w/2}" y="${y+hh/2+5}" class="t c" style="font-size:14px">${t}</text></g>`;
+    else s+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="9" class="zone zbox" data-zone="${k}" tabindex="0"/><text x="${x+w/2}" y="${y+hh/2+5}" class="zt c" opacity=".35">?</text>`;
+  }
+  return s+'</svg>';
+}
+
+/* lab scene */
+function labSVG(){
+  const clouds=[[215,175],[110,240],[210,312],[590,150],[612,252]];
+  const drops=[[80,448],[140,478],[200,446],[262,482],[110,505]];
+  return `<svg viewBox="0 0 800 520" class="scene" role="img" aria-label="Plant growth lab with adjustable conditions">
+<rect width="800" height="420" class="sky"/><rect id="ldark" width="800" height="420" fill="#0b1a2a" opacity="0"/>
+<g id="lsun"><use href="#sun" x="28" y="16" width="130" height="130"/></g>
+<polygon id="lbeam" points="150,110 290,180 330,330 160,150" fill="#ffe066" opacity=".3"/>
+<g id="lco2">${clouds.map(([x,y])=>`<g><use href="#cloud" x="${x-45}" y="${y-29}" width="90" height="58" style="color:#e03131"/><text x="${x}" y="${y+5}" class="t c tk" style="font-size:13px">CO₂</text></g>`).join('')}</g>
+<rect y="404" width="800" height="14" class="grass"/><rect id="lsoil" y="414" width="800" height="106" class="ground"/>
+<g id="ldrops">${drops.map(([x,y])=>`<use href="#drop" x="${x-14}" y="${y-19}" width="28" height="38"/>`).join('')}</g>
+<ellipse id="lglow" cx="400" cy="250" rx="150" ry="140" fill="#ffe066" opacity="0"/>
+${plantG(false)}
+<g id="lbub"></g>
+<g><rect x="716" y="108" width="24" height="262" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="728" cy="384" r="22" id="lbulb" fill="#e03131" stroke="var(--ink)" stroke-width="2.5"/><rect id="lmerc" x="722" y="200" width="12" height="170" rx="6" fill="#e03131"/>
+<text x="728" y="96" class="t c tk" id="ltemp">25 °C</text></g>
+<g><text x="610" y="432" class="ts c" style="fill:#fff">inside one chloroplast</text>
+<path id="inL" d="M610,440 A88,38 0 0 0 610,516 Z" fill="#8ce99a" stroke="#2b8a3e" stroke-width="2"/><path id="inR" d="M610,440 A88,38 0 0 1 610,516 Z" fill="#ffe066" stroke="#2b8a3e" stroke-width="2"/>
+<text x="566" y="482" class="t c tk" style="font-size:12px">light-dep.</text><text x="652" y="482" class="t c tk" style="font-size:12px">Calvin</text></g>
+<g aria-label="Production meters"><rect x="470" y="10" width="234" height="84" rx="12" fill="var(--card)" opacity=".94" stroke="var(--line)"/>
+<text x="484" y="32" class="t tpr" style="font-size:14px">Oxygen made</text><text id="vO" x="692" y="32" class="t e tpr" style="font-size:14px">0%</text>
+<rect x="484" y="38" width="208" height="13" rx="6.5" fill="var(--ink)" opacity=".12"/><rect id="mO" x="484" y="38" width="0" height="13" rx="6.5" fill="#1c7ed6"/>
+<text x="484" y="68" class="t tlt" style="font-size:14px">Glucose made</text><text id="vG" x="692" y="68" class="t e tlt" style="font-size:14px">0%</text>
+<rect x="484" y="74" width="208" height="13" rx="6.5" fill="var(--ink)" opacity=".12"/><rect id="mG" x="484" y="74" width="0" height="13" rx="6.5" fill="#7048e8"/>
+<g id="lgT" style="display:none"><line x1="661" y1="71" x2="661" y2="90" stroke="#e8590c" stroke-width="3.5"/><path d="M655,92 L667,92 L661,85Z" fill="#e8590c"/></g></g>
+</svg>`;
+}
+
+/* ---------- drag & drop ---------- */
+let sel=null,dropFn=null,clickFn=null;
+const zoneAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('#stage [data-zone]')};
+let hot=null;const setHot=z=>{if(hot&&hot!==z)hot.classList.remove('hot');hot=z;if(z)z.classList.add('hot')};
+function desel(){if(sel)sel.classList.remove('sel');sel=null;document.body.classList.remove('picking')}
+function attempt(tok,z){
+  const ok=dropFn&&dropFn(tok.dataset.id,z.dataset.zone);
+  if(ok){tok.classList.add('used');tok.disabled=true}
+  else{tok.classList.remove('shake');void tok.offsetWidth;tok.classList.add('shake')}
+  desel();
+}
+function bindTok(el){
+  el.addEventListener('pointerdown',e=>{
+    if(el.disabled||e.button>0)return;e.preventDefault();
+    const sx=e.clientX,sy=e.clientY;let g=null;
+    const mv=ev=>{if(!g&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){g=el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel');document.body.appendChild(g);document.body.classList.add('dragging');desel()}
+      if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';setHot(zoneAt(ev.clientX,ev.clientY))}};
+    const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);document.body.classList.remove('dragging');setHot(null);
+      if(g){g.remove();const z=zoneAt(ev.clientX,ev.clientY);if(z)attempt(el,z)}else pick(el)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  });
+  el.addEventListener('click',e=>{if(e.detail===0)pick(el)});
+}
+function pick(el){if(el.disabled)return;if(sel===el){desel();return}desel();sel=el;el.classList.add('sel');document.body.classList.add('picking')}
+function setTokens(list,fn){dropFn=fn||null;desel();
+  tray.innerHTML=list.map(t=>`<button class="tok ${t.c||'k'}" data-id="${t.id}" type="button">${t.icon?ic(t.icon):''}<span>${t.label}</span></button>`).join('');
+  tray.querySelectorAll('.tok').forEach(bindTok)}
+stage.addEventListener('click',e=>{const z=e.target.closest('[data-zone]');if(sel&&z){attempt(sel,z);return}if(clickFn)clickFn(e)});
+stage.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-zone]')){e.preventDefault();const z=e.target.closest('[data-zone]');if(sel)attempt(sel,z);else if(clickFn)clickFn({target:z})}});
+addEventListener('keydown',e=>{if(e.key==='Escape')desel()});
+
+const T={sun:{id:'sun',label:'Sunlight',icon:'sun',c:'su'},water:{id:'water',label:'Water · H₂O',icon:'drop',c:'re'},co2:{id:'co2',label:'Carbon dioxide · CO₂',icon:'cloud',c:'re'},
+  o2:{id:'o2',label:'Oxygen · O₂',icon:'cloud',c:'pr'},glu:{id:'glu',label:'Glucose',icon:'cup',c:'lt'},adp:{id:'adp',label:'ADP',c:'ea'},nadp:{id:'nadp',label:'NADP⁺',c:'ea'},
+  atp:{id:'atp',label:'ATP',c:'st'},nadph:{id:'nadph',label:'NADPH',c:'st'}};
+
+/* ---------- panel + flow ---------- */
+const setStage=h=>{stage.innerHTML=h};
+const prevBtn=$('#prev');
+const key=()=>`${S.st}:${si}`;
+const pos=(a,b)=>a*100+b;
+const maxPos=()=>S.max?pos(S.max.st,S.max.si):-1;
+function canSkip(){return S.st<ST.length&&steps.length&&(S.teacher||pos(S.st,si)<maxPos()||(S.done&&S.done[key()]))}
+function panel(title,body){$('#kick').textContent=S.st<ST.length?`Station ${S.st+1} of ${ST.length} · ${ST[S.st].n}`:'';$('#ptitle').textContent=title;pb.innerHTML=body||'';fb('');pnote.hidden=true;nextBtn.hidden=true;
+  if(canSkip())unlock(S.teacher?'Skip to next step →':'Continue →',advance,true)}
+function fb(m,k=''){pfb.innerHTML=m;pfb.className='fb '+k;pfb.hidden=!m}
+function note(h){pnote.innerHTML=`<div class="nh">From your notes</div>${h}`;pnote.hidden=false}
+function unlock(label,fn,pre){nextBtn.textContent=label||'Continue →';nextBtn.hidden=false;if(!pre)setTimeout(()=>{if(!nextBtn.hidden)nextBtn.scrollIntoView({block:'nearest',behavior:'smooth'})},60);nextBtn.classList.remove('ghostb');nextBtn.onclick=fn||advance;nextBtn.dataset.pre=pre?'1':'0';nextBtn.dataset.fin=fn&&fn!==advance?'0':'1'}
+const ST=[{k:'big',n:'The big idea'},{k:'zoom',n:'Zoom in'},{k:'light',n:'Light-dependent'},{k:'calvin',n:'Calvin cycle'},{k:'map',n:'Put it together'},{k:'lab',n:'Rate factors'}];
+let steps=[],names=[],si=0,RES=null,EP=0;
+function rail(){const top=S.teacher?ST.length:(S.max?S.max.st:S.st);
+  $('#rail').innerHTML=ST.map((s,i)=>{const cls=i===S.st?'now':(i<top||(S.st>=ST.length))?'done':(i===top&&!S.teacher)?'open':'';const open=S.teacher||i<=top;
+    return `<li class="${cls}">${open&&i!==S.st?`<button type="button" data-st="${i}" title="Go to ${s.n}">${i+1}. ${s.n}</button>`:`${i+1}. ${s.n}`}</li>`}).join('');
+  $('#rail').querySelectorAll('button').forEach(b=>b.onclick=()=>goStation(+b.dataset.st));
+  const c=$('#chip');c.hidden=!S.q||S.teacher;c.textContent=`Right first try: ${S.first}/${S.q}`}
+function runStation(i,res){$('#home').classList.add('on');stopAuto();S.st=i;save();rail();const b=BUILD[ST[i].k]();steps=b.map(x=>x[1]);names=b.map(x=>x[0]);si=res?Math.max(0,Math.min(res.si||0,steps.length-1)):0;RES=res||null;doStep()}
+function goStation(i){$('#rt').hidden=true;if(!S.teacher&&S.max&&i===S.max.st)runStation(i,{si:S.max.si});else runStation(i)}
+function doStep(){EP++;stopAuto();stopLab();clickFn=null;setTokens([]);$('#rt').hidden=true;const r=RES;RES=null;S.si=si;if(!r)S.qk=0;
+  if(!S.teacher&&(!S.max||pos(S.st,si)>maxPos()))S.max={st:S.st,si};save();rail();
+  steps[si](r);prevBtn.hidden=S.st===0&&si===0;syncJump();window.scrollTo({top:0,behavior:'smooth'})}
+function advance(){if(!S.teacher)S.done[key()]=1;si++;if(si<steps.length)doStep();else if(S.st<ST.length-1)runStation(S.st+1);else finish()}
+function prevStep(){if(si>0){si--;doStep()}else if(S.st>0){runStation(S.st-1,{si:BUILD[ST[S.st-1].k]().length-1})}}
+prevBtn.onclick=prevStep;
+
+/* ---------- reteach content ---------- */
+const eqHTML=()=>H()?`<p style="text-align:center;font-weight:800"><span class="cre">carbon dioxide + water</span> —sunlight→ <span class="cpr">oxygen + glucose</span><br><span class="cre">6CO₂ + 6H₂O</span> —sunlight→ <span class="cpr">6O₂ + C₆H₁₂O₆</span></p>`:`<p style="text-align:center;font-weight:800"><span class="cre">water + carbon dioxide</span> —sunlight→ <span class="cpr">glucose + oxygen</span><br><span class="cre">H₂O + CO₂</span> —sunlight→ <span class="cpr">C₆H₁₂O₆ + O₂</span></p>`;
+const FULL={sun:1,water:1,glow:1,etc:1,o2:2,made:1,co2:1,toC:1,back:1,glu:1,c3:1,pgal:1,regen:1,rub:1};
+const RT={
+  reactants:{t:'Reactants go in, products come out',fig:()=>plantScene({done:1,sun:1,water:1,co2:1}),A:()=>`<p><b class="cre">Reactants</b> are what goes <b>in</b>. <b class="cpr">Products</b> are what comes <b>out</b>.</p>${eqHTML()}<p>Sunlight is written over the arrow. It is the <b>energy</b> that powers the reaction.</p>`},
+  autotroph:{t:'Autotrophs make their own food',fig:()=>plantScene({done:1,sun:1,water:1,co2:1}),A:()=>`<p><b>Autotrophs</b> (like plants) make their <b>own food</b>. They use sunlight, water and carbon dioxide to make <b class="clt">glucose</b> — sugar they can use for energy.</p>`,
+    H:()=>`<p>A leaf is an <b>autotroph</b>: it <b>makes its own food</b> (glucose).</p><p>The oxygen and glucose it makes are <b>consumed by heterotrophs</b>.</p>`},
+  energy:{t:'Light energy → chemical energy',A:()=>`<p>Overall, photosynthesis transforms <b>light energy</b> from the sun into <b>chemical energy</b>, stored in the form of <b class="clt">glucose</b>.</p>`,
+    H:()=>`<p>Overall, photosynthesis transforms <b>light energy</b> into <b>chemical energy</b>.</p><ul><li>Light-dependent reactions: light energy → chemical energy in <b class="cst">ATP and NADPH</b> (short term)</li><li>Calvin cycle: chemical energy → chemical energy in <b class="clt">glucose</b> (long term)</li></ul>`},
+  balanced:{t:'Reading the balanced equation',A:()=>`${eqHTML()}<p>The big number in front tells <b>how many molecules</b>. Six CO₂ and six H₂O make six O₂ and <b>one</b> glucose (C₆H₁₂O₆).</p>`},
+  hetero:{t:'Who uses the products?',fig:()=>plantScene({done:1,sun:1,water:1,co2:1}),A:()=>`<p>Glucose stores <b>long-term energy</b>. The <b class="cpr">oxygen</b> and <b class="clt">glucose</b> made by autotrophs are <b>consumed by heterotrophs</b>.</p>`},
+  chloroplast:{t:'Plant → cell → chloroplast',fig:()=>cellSVG(),A:()=>`<p>Inside the cells of a leaf are small green organelles called <b class="ccp">chloroplasts</b>. Photosynthesis happens <b>inside the chloroplast</b>.</p>`},
+  parts:{t:'Parts of the chloroplast',fig:()=>chloroSVG({labels:true}),A:()=>`<ul><li><b>Outer membrane</b> and <b>inner membrane</b>: the two layers around the outside</li><li><b>Stroma</b>: the space inside, around the stacks</li><li><b>Thylakoid</b>: one disc — its membrane contains chlorophyll</li><li><b>Granum</b>: a stack of thylakoids</li></ul>`},
+  chlorophyll:{t:'Chlorophyll is in the thylakoids',fig:()=>chloroSVG({labels:true,hl:'thylakoid'}),A:()=>`<p>The <b>thylakoid membrane</b> contains <b class="ccp">chlorophyll</b>, which <b>absorbs sunlight</b> (energy).</p>`},
+  ldLoc:{t:'Where: the thylakoid membrane',fig:()=>mapSVG({...FULL,dimR:1}),A:()=>`<p>The <b>light-dependent reactions</b> need light, so they happen where the chlorophyll is: the <b>thylakoid membrane</b> (left side of the map).</p>`},
+  ldIO:{t:'Light-dependent reactions: in and out',fig:()=>mapSVG({...FULL,dimR:1}),A:()=>`<p><b>In:</b> <span class="cre">sunlight + water</span></p><p>A set of reactions called the <b>electron transport chain</b> produces <b class="cst">ATP + NADPH</b> (energy) and releases <b class="cpr">oxygen</b> as a byproduct.</p>`,
+    H:()=>`<p><b>In:</b> <span class="cre">sunlight + water</span></p><p><b>Out:</b> <b class="cst">ATP + NADPH</b> — <b>short-term</b> chemical energy — and <b class="cpr">oxygen</b>.</p>`},
+  steps:{t:'The four light-dependent steps',fig:()=>mapSVG({sun:1,water:1,glow:1,etc:1,split:1,synth:1,o2:1,bA:1,bN:1,dimR:1}),A:()=>`<ol><li><b>Photosystems</b> absorb sunlight</li><li><b>Electron transport chain</b> (high-energy e⁻)</li><li><b>H₂O splits</b> and O₂ is produced</li><li><b>ATP synthase</b> uses a charge gradient to make ATP</li></ol>`},
+  calLoc:{t:'Where: the stroma',fig:()=>mapSVG({...FULL,dimL:1}),A:()=>`<p>The <b>light-independent reactions</b> are also called the <b>dark reactions</b> or the <b>Calvin cycle</b>. They happen in the <b>stroma</b> of the chloroplast (right side of the map).</p>`},
+  calWork:{t:'What the Calvin cycle does',fig:()=>mapSVG({...FULL,dimL:1}),A:()=>`<p>It uses <b class="cst">ATP and NADPH</b> (energy) to convert <b class="cre">carbon dioxide</b> into <b class="clt">glucose</b> (energy).</p>`,
+    H:()=>`<p>It transforms chemical energy in <b class="cst">ATP/NADPH</b> (short term) into chemical energy in <b class="clt">glucose</b> (long term), which is used by heterotrophs.</p>`},
+  recycle:{t:'Recharging ADP and NADP⁺',fig:()=>mapSVG({...FULL}),A:()=>`<p>When the Calvin cycle uses the energy in <b class="cst">ATP and NADPH</b>, they become <b class="cea">ADP and NADP⁺</b>.</p><p>These go <b>back to the light-dependent reactions</b> to be loaded with energy again.</p>`},
+  cycle:{t:'Around the Calvin cycle',fig:()=>mapSVG({...FULL,dimL:1,rub:1}),A:()=>`<ol><li><b>5C molecule</b> + CO₂, joined by the enzyme <b>rubisco</b> →</li><li><b>3C molecule</b> → uses ATP + NADPH →</li><li><b>PGAL</b> → builds <b class="clt">glucose</b>, and also rebuilds the 5C molecule so the cycle keeps going</li></ol>`},
+  calLight:{t:'Light-independent does not mean “only in the dark”',fig:()=>mapSVG({...FULL,spin:1}),A:()=>`<p><b>Light-independent</b> means these reactions don't <b>use</b> light. Their energy comes from <b class="cst">ATP and NADPH</b>, not straight from sunlight.</p><p>That's why they're also called the <b>dark reactions</b>, but that name can be misleading: they <b>don't need darkness</b>. They happen in the light too, as long as ATP and NADPH are available.</p>`},
+  light:{t:'Factor: light',fig:()=>mapSVG({...FULL}),A:()=>`<p>Sunlight powers the <b>light-dependent reactions</b>. Less light → less ATP, NADPH and oxygen.</p><p>With less ATP and NADPH, the Calvin cycle makes less glucose too. So <b>both products decrease</b>.</p>`},
+  water:{t:'Factor: water',fig:()=>mapSVG({...FULL}),A:()=>`<p>Water is a reactant of the <b>light-dependent reactions</b>${''}. Less water → those reactions slow → less oxygen, and less ATP/NADPH for making glucose.</p>`,
+    H:()=>`<p>Water is a reactant of the <b>light-dependent reactions</b> — it's the H₂O that splits to produce O₂. Less water → those reactions slow → less oxygen, and less ATP/NADPH for making glucose.</p>`},
+  co2:{t:'Factor: carbon dioxide',fig:()=>mapSVG({...FULL}),A:()=>`<p>CO₂ is used only in the <b>light-independent reactions (Calvin cycle)</b> in the stroma. Less CO₂ → the Calvin cycle slows → <b>less glucose</b>.</p><p>In the lab, oxygen production kept going, because CO₂ isn't used in the light-dependent reactions.</p>`},
+  temp:{t:'Factor: temperature',A:()=>`<p>Photosynthesis is a set of chemical reactions. They work best at a <b>moderate</b> temperature. When it gets too cold or too hot, the <b>rate drops</b>.</p>`,
+    H:()=>`<p>Photosynthesis depends on enzymes like <b>rubisco</b>, which work best at a <b>moderate</b> temperature. When it gets too cold or too hot, the <b>rate drops</b>.</p>`}
+};
+function reteach(key,cb){const r=RT[key];const ov=$('#rt');
+  ov.innerHTML=`<div class="ovc" role="dialog" aria-modal="true" aria-labelledby="rth"><div class="kick">Not quite — let's look at that again</div><h3 id="rth">${r.t}</h3>${r.fig?`<div class="rtfig">${r.fig()}</div>`:''}<div>${(H()&&r.H?r.H:r.A)()}</div><button class="btn" id="rtgo" type="button">Got it — let me try again</button></div>`;
+  ov.hidden=false;$('#rtgo').focus();$('#rtgo').onclick=()=>{ov.hidden=true;cb()}}
+
+/* ---------- questions (first option is correct) ---------- */
+const Q={
+big:[
+ {l:'AH',q:'Which are the <b>reactants</b> of photosynthesis — the substances that go in?',o:['Water and carbon dioxide','Glucose and oxygen','Oxygen and water','Glucose and carbon dioxide'],rt:'reactants',w:'Water and CO₂ go in; glucose and oxygen come out.'},
+ {l:'AH',q:'What provides the <b>energy</b> that powers photosynthesis?',o:['Sunlight','Glucose','Carbon dioxide','Oxygen'],rt:'reactants',w:'Sunlight is written over the arrow — it\'s the energy source.'},
+ {l:'AH',q:'Plants are <b>autotrophs</b>. What does that mean?',o:['They make their own food','They get food by eating other organisms','They don\'t need any energy','They only need water to survive'],rt:'autotroph',w:'Auto means self: they make their own food (glucose).'},
+ {l:'AH',q:'Overall, photosynthesis transforms…',o:['light energy into chemical energy','chemical energy into light energy','heat energy into light energy','chemical energy into heat energy'],rt:'energy',w:'The light energy ends up stored as chemical energy.'},
+ {l:'H',q:'The oxygen and glucose made by plants are consumed by…',o:['heterotrophs','the soil','sunlight','carbon dioxide'],rt:'hetero',w:'Heterotrophs use the oxygen and the glucose\'s long-term energy.'}],
+zoom:[
+ {l:'AH',q:'In which organelle does photosynthesis happen?',o:['Chloroplast','Mitochondrion','Nucleus','Vacuole'],rt:'chloroplast',w:'The green chloroplasts are the plant\'s food factories.'},
+ {l:'AH',q:'Look at the simulation. What is the <b>highlighted</b> part?',fig:()=>chloroSVG({hl:'thylakoid'}),o:['Thylakoid','Granum','Stroma','Outer membrane'],rt:'parts',w:'One single disc is a thylakoid.'},
+ {l:'AH',q:'Look at the simulation. What is the <b>highlighted</b> part?',fig:()=>chloroSVG({hl:'stroma'}),o:['Stroma','Thylakoid','Inner membrane','Granum'],rt:'parts',w:'The stroma is the space around the stacks.'},
+ {l:'A',q:'Look at the simulation. What is the <b>highlighted</b> part?',fig:()=>chloroSVG({hl:'granum'}),o:['Granum','Thylakoid','Stroma','Outer membrane'],rt:'parts',w:'A whole stack is a granum.'},
+ {l:'H',q:'A <b>granum</b> is…',o:['a stack of thylakoids','the space around the thylakoids','the outer layer of the chloroplast','one single thylakoid'],rt:'parts',w:'Granum = a stack of thylakoids.'},
+ {l:'AH',q:'Which part of the chloroplast contains <b>chlorophyll</b> to absorb sunlight?',o:['Thylakoid membrane','Stroma','Outer membrane','Cell wall'],rt:'chlorophyll',w:'Chlorophyll is in the thylakoid membrane.'}],
+light:[
+ {l:'AH',q:'Where do the <b>light-dependent reactions</b> take place?',o:['Thylakoid membrane','Stroma','Nucleus','Outside the chloroplast'],rt:'ldLoc',w:'They happen where the chlorophyll is.'},
+ {l:'AH',q:'Which two things go <b>into</b> the light-dependent reactions?',o:['Sunlight and water','Carbon dioxide and water','Glucose and sunlight','Oxygen and carbon dioxide'],rt:'ldIO',w:'Sunlight and water power up the thylakoids.'},
+ {l:'AH',q:'What do the light-dependent reactions <b>produce</b>?',o:['ATP, NADPH and oxygen','Glucose and oxygen','Carbon dioxide and water','Glucose and ATP'],rt:'ldIO',w:'Energy carriers ATP + NADPH, plus oxygen.'},
+ {l:'A',q:'The oxygen made in the light-dependent reactions is…',o:['a byproduct that gets released','used to make glucose','a reactant','stored in the stroma'],rt:'ldIO',w:'Oxygen is released as a byproduct.'},
+ {l:'A',q:'The set of reactions in the thylakoid membrane that produces ATP + NADPH is called the…',o:['electron transport chain','Calvin cycle','dark reactions','light-independent reactions'],rt:'ldIO',w:'The electron transport chain.'},
+ {l:'H',q:'Which step happens right <b>after</b> photosystems absorb sunlight?',o:['The electron transport chain moves high-energy electrons','H₂O splits and O₂ is produced','ATP synthase makes ATP','The Calvin cycle makes PGAL'],rt:'steps',w:'Step 2 is the electron transport chain.'},
+ {l:'H',q:'Where does the <b>oxygen</b> released by plants come from?',o:['Water (H₂O) splitting','Carbon dioxide splitting','Glucose breaking down','ATP synthase'],rt:'steps',w:'Step 3: H₂O splits and O₂ is produced.'},
+ {l:'H',q:'What does <b>ATP synthase</b> use to make ATP?',o:['A charge gradient','Carbon dioxide','Glucose','The 5C molecule'],rt:'steps',w:'Step 4: ATP synthase uses a charge gradient.'},
+ {l:'H',q:'ATP and NADPH store ______ chemical energy.',o:['short-term','long-term','no','light'],rt:'energy',w:'ATP and NADPH are short-term; glucose is long-term.'}],
+calvin:[
+ {l:'AH',q:'Where do the <b>light-independent reactions</b> take place?',o:['Stroma','Thylakoid membrane','Nucleus','Outer membrane'],rt:'calLoc',w:'They happen in the stroma.'},
+ {l:'AH',q:'The light-independent reactions are also called…',o:['the Calvin cycle, or dark reactions','the electron transport chain','the thylakoid reactions','the oxygen cycle'],rt:'calLoc',w:'Calvin cycle = dark reactions = light-independent reactions.'},
+ {l:'AH',q:'The Calvin cycle uses ATP and NADPH to convert…',o:['carbon dioxide into glucose','water into oxygen','glucose into carbon dioxide','oxygen into water'],rt:'calWork',w:'CO₂ in, glucose out.'},
+ {l:'AH',q:'After the Calvin cycle uses their energy, what goes <b>back</b> to the light-dependent reactions?',o:['ADP and NADP⁺','Glucose','Oxygen','Carbon dioxide'],rt:'recycle',w:'ADP and NADP⁺ go back to be recharged.'},
+ {l:'H',q:'Which <b>enzyme</b> attaches CO₂ to the 5C molecule?',o:['Rubisco','ATP synthase','Chlorophyll','NADPH'],rt:'cycle',w:'Rubisco.'},
+ {l:'H',q:'Which molecule is made right <b>before</b> glucose?',o:['PGAL','5C molecule','3C molecule','CO₂'],rt:'cycle',w:'PGAL builds glucose.'},
+ {l:'H',q:'Besides building glucose, PGAL is also used to…',o:['rebuild the 5C molecule so the cycle keeps going','split water','release oxygen','absorb sunlight'],rt:'cycle',w:'That\'s why it\'s a cycle!'},
+ {l:'H',q:'Glucose stores ______ chemical energy that is used by heterotrophs.',o:['long-term','short-term','no','light'],rt:'calWork',w:'Glucose = long-term energy storage.'},
+ {l:'AH',q:'Do the <b>light-independent reactions</b> (Calvin cycle) need light?',o:['No — they don\'t use light, but they can still happen in the light','Yes — sunlight is one of their reactants','No — they can only happen in the dark','Yes — chlorophyll in the stroma absorbs light for them'],rt:'calLight',w:'They run on ATP and NADPH instead of sunlight. They don\'t need light, but they happen in daylight too.'}],
+lab:[
+ {l:'AH',q:'A plant is moved into a <b>dim</b> room. What happens to the oxygen and glucose it makes?',o:['Both decrease','Both increase','Only oxygen increases','Nothing changes'],rt:'light',w:'Less light slows everything down.'},
+ {l:'AH',q:'There is very little <b>CO₂</b> in the air. Which reactions are slowed <b>directly</b>?',o:['Light-independent reactions (Calvin cycle)','Light-dependent reactions','Neither — CO₂ isn\'t used','Only the electron transport chain'],rt:'co2',w:'CO₂ is only used in the Calvin cycle.'},
+ {l:'AH',q:'During a <b>drought</b> (little water), which reactions are slowed <b>directly</b>?',o:['Light-dependent reactions','Light-independent reactions (Calvin cycle)','Neither — water isn\'t used','Only the Calvin cycle\'s use of CO₂'],rt:'water',w:'Water is a reactant of the light-dependent reactions.'},
+ {l:'AH',q:'What happens to the rate of photosynthesis when it gets <b>very hot</b>?',o:['It decreases','It keeps increasing','It stays the same','The plant no longer needs light'],rt:'temp',w:'Moderate temperatures are best.'},
+ {l:'H',q:'Light and water are plentiful, but CO₂ is very low. In the lab, which product dropped?',o:['Glucose','Oxygen','Water','Sunlight'],rt:'co2',w:'Glucose dropped; oxygen kept coming.'},
+ {l:'H',q:'Why does a very high temperature slow photosynthesis?',o:['Enzymes like rubisco don\'t work well when it\'s too hot','The plant runs out of sunlight','Water turns into CO₂','Chlorophyll turns into glucose'],rt:'temp',w:'Enzymes work best at moderate temperatures.'}]
+};
+function quiz(list,bg){return r=>{
+  const qs=list.filter(q=>q.l.includes(S.level));
+  if(bg){setStage(bg());if(document.getElementById('lsun'))labUpdate()}
+  const keep=stage.innerHTML;let k=r?Math.min(r.qk||0,qs.length-1):0;
+  const show=again=>{
+    const q=qs[k];S.qk=k;save();
+    if(q.fig)setStage(q.fig());else if(stage.innerHTML!==keep)setStage(keep);
+    panel('Check your understanding',`<div class="qn">Question ${k+1} of ${qs.length}${again?' · try again':''}</div><p class="qq">${q.q}</p><div class="opts">${shuffle(q.o.map((t,i)=>({t,i}))).map(o=>`<button class="opt" data-i="${o.i}" type="button">${o.t}</button>`).join('')}</div>`);
+    if(S.teacher)unlock(k<qs.length-1?'Next question →':'Skip to next step →',k<qs.length-1?()=>{k++;show()}:advance,true);
+    pb.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const right=b.dataset.i==='0',akey=`${S.st}:${k}`;
+      if(!S.teacher&&!S.ans[akey]){S.ans[akey]=1;S.q++;if(right)S.first++}
+      if(right){pb.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add('right');fb(`<b>Correct!</b> ${q.w}`,'ok');save();rail();
+        if(k<qs.length-1)unlock('Next question →',()=>{k++;show()});else unlock(S.st<ST.length-1?'On to the next station →':'See my results →')}
+      else{if(!S.teacher)S.retries++;b.classList.add('wrong');pb.querySelectorAll('.opt').forEach(x=>x.disabled=true);save();rail();setTimeout(()=>reteach(q.rt,()=>show(true)),450)}
+    });
+  };
+  show();
+}}
+
+/* ---------- station 1: big idea ---------- */
+function bigFeed(){
+  const P={};const draw=()=>setStage(plantScene(P,!P.run));draw();
+  panel('Feed the plant',`<div class="info"><p>Plants are <b>autotrophs</b>: they <b>make their own food</b>. Every leaf is a tiny food factory.</p><p>To make food, a plant takes in <b>three</b> things: two <b class="cre">reactants</b> and an energy source.</p></div><p class="task"><b>Your job:</b> drag the three things a plant takes in onto the leaves. Careful — not everything in the tray goes in! (You can also click an item, then click the leaves.)</p>`);
+  setTokens(shuffle([T.sun,T.water,T.co2,T.o2,T.glu]),(id,z)=>{
+    if(z!=='leaf')return false;
+    if(id==='o2'||id==='glu'){fb(`<b>Not an ingredient.</b> ${id==='o2'?'Oxygen':'Glucose'} is something the plant <i>makes</i> — a <span class="cpr">product</span>. Find the things that go <i>in</i>.`,'no');return false}
+    P[id]=1;const left=['sun','water','co2'].filter(k=>!P[k]).length;
+    if(left){draw();fb(`<b>Good job!</b> ${({sun:'Sunlight is the energy source.',water:'Water is a reactant.',co2:'Carbon dioxide is a reactant.'})[id]} ${left} more to go.`,'ok');return true}
+    P.run=1;P.out=1;draw();
+    $('#ptitle').textContent='Now drag out the products';fb('');
+    pb.innerHTML=`<p class="fb ok" style="margin:0 0 10px"><b>Good job — the factory is running!</b> All three are in.</p><p class="task nudgebox"><b>Next step:</b> the leaf has made something. Drag the <b>2 products</b> from the tray into the <b>dashed box</b> on the right side of the picture.</p><div class="info"><p>Using sunlight's energy, the leaf turns water and carbon dioxide into <b>two new substances</b>. Things a reaction makes are called <b class="cpr">products</b>. One product is a sugar the plant uses for food; the other is a gas the plant releases into the air.</p></div>`;
+    setTokens(shuffle([T.o2,T.glu,T.water,T.co2]),(pid,pz)=>{
+      if(pz!=='out')return false;
+      if(pid==='water'||pid==='co2'){fb(`<b>Not a product.</b> ${pid==='water'?'Water':'Carbon dioxide'} went <i>into</i> the leaf — it's a <span class="cre">reactant</span>. Find what the leaf <i>makes</i>.`,'no');return false}
+      P[pid]=1;
+      if(!(P.o2&&P.glu)){draw();fb(`<b>Good job!</b> ${pid==='o2'?'<b class="cpr">Oxygen</b> is released into the air.':'<b class="clt">Glucose</b> is sugar — the plant\'s food.'} One more product to go.`,'ok');return true}
+      P.out=0;P.done=1;draw();
+      fb(`<b>Good job — both products!</b> The leaf made <b class="clt">glucose</b> (sugar) and <b class="cpr">oxygen</b>.`,'ok');
+      note(lv(`<p><b>Autotrophs</b> (i.e. plants) make their own food.</p>`,`<p>Leaf = <b>autotroph</b>: makes its own food. The <b class="cpr">oxygen</b> and <b class="clt">glucose</b> it makes are <b>consumed by heterotrophs</b>.</p>`));
+      unlock();return true});
+    return true});
+}
+function bigEq(){
+  const word={water:'water',co2:'carbon dioxide',glu:'glucose',o2:'oxygen'};
+  const form=H()?{water:'6H₂O',co2:'6CO₂',glu:'C₆H₁₂O₆',o2:'6O₂'}:{water:'H₂O',co2:'CO₂',glu:'C₆H₁₂O₆',o2:'O₂'};
+  const side={water:'r',co2:'r',glu:'p',o2:'p'};
+  const W={r1:null,r2:null,p1:null,p2:null},F={};let phase='w';
+  const slot=k=>`<div class="slot ${k[0]} ${W[k]?'full':''}" data-zone="${k}" tabindex="0">${W[k]?word[W[k]]:''}</div>`;
+  const fslot=k=>`<div class="slot ${k[0]} ${F[k]?'full':''} ${phase==='w'?'lock':''}" data-zone="f${k}" tabindex="0">${F[k]?form[W[k]]:''}</div>`;
+  const arrow=`<div class="arr">sunlight<svg viewBox="0 0 80 18"><path d="M2,9 H70" stroke="#e8a700" stroke-width="4"/><path d="M66,2 L78,9 L66,16Z" fill="#e8a700"/></svg></div>`;
+  const draw=done=>setStage(`<div class="eqb"><h3>The photosynthesis equation</h3>
+<div class="eqg">${slot('r1')}<span>+</span>${slot('r2')}${arrow}${slot('p1')}<span>+</span>${slot('p2')}
+${fslot('r1')}<span>+</span>${fslot('r2')}<span></span>${fslot('p1')}<span>+</span>${fslot('p2')}</div>
+<div class="eqlab"><span class="cre">Reactants</span><span class="cpr">Products</span></div>
+${done?`<div class="energy">Overall: <b>light energy</b> → <b>chemical energy</b> in the form of <b class="clt">glucose</b></div>`:''}</div>`);
+  draw();
+  panel('Build the equation',`<div class="info"><p>Scientists write what you just saw as a <b>chemical equation</b>. <b class="cre">Reactants</b> (what goes in) go on the <b>left</b> of the arrow. <b class="cpr">Products</b> (what comes out) go on the <b>right</b>. Sunlight sits on the arrow because it's the energy that drives the reaction.</p></div><p class="task"><b>Your job:</b> drag each word into the correct side of the equation.</p>`);
+  const wordToks=()=>shuffle(['water','co2','glu','o2']).map(k=>({id:k,label:word[k],c:side[k]==='r'?'re':'pr'}));
+  setTokens(wordToks(),(id,z)=>{
+    if(phase!=='w'||!(z in W))return false;
+    if(W[z])return false;
+    if(side[id]!==z[0]){fb(side[id]==='p'?`<b>Check which side.</b> ${word[id][0].toUpperCase()+word[id].slice(1)} is made <i>by</i> the plant, so it's a product — products go on the <b>right</b> of the arrow.`:`<b>Check which side.</b> ${word[id][0].toUpperCase()+word[id].slice(1)} goes <i>into</i> the plant, so it's a reactant — reactants go on the <b>left</b> of the arrow.`,'no');return false}
+    W[z]=id;
+    if(Object.values(W).every(Boolean)){phase='f';draw();
+      pb.innerHTML=`<div class="info"><p><b>Good job!</b> Every substance also has a <b>chemical formula</b> that shows its atoms. ${lv('','In the balanced equation, the big number in front tells how many molecules: 6 of them make 1 glucose.')}</p></div><p class="task"><b>Your job:</b> drag each formula under its matching word.</p>`;fb('');
+      setTokens(shuffle(Object.keys(form)).map(k=>({id:k,label:form[k],c:side[k]==='r'?'re':'pr'})),(fid,fz)=>{
+        const k=fz.slice(1);if(!(k in W)||F[k])return false;
+        if(W[k]!==fid){fb(`<b>Not that one.</b> ${form[fid]} is the formula for <b>${word[fid]}</b>. Find the box under “${word[fid]}”.`,'no');return false}
+        F[k]=1;
+        if(Object.keys(W).every(x=>F[x])){draw(true);fb(`<b>Good job — equation complete!</b>`,'ok');
+          note(`${eqHTML()}<p>Overall energy transformation: <b>light energy → chemical energy</b>${lv(' in the form of glucose','')}.</p>`);unlock()}
+        else{draw();fb(`<b>Good job!</b> ${form[fid]} = ${word[fid]}.`,'ok')}
+        return true});
+    }else{draw();fb(`<b>Good job!</b> ${word[id][0].toUpperCase()+word[id].slice(1)} is a ${side[id]==='r'?'<span class="cre">reactant</span>':'<span class="cpr">product</span>'}.`,'ok')}
+    return true});
+}
+
+/* ---------- station 2: zoom ---------- */
+function zoomTo(px,py,html,cb){const ep=EP;const sv=stage.querySelector('svg');if(!sv){setStage(html);cb&&cb();return}sv.style.transformOrigin=`${px}% ${py}%`;requestAnimationFrame(()=>sv.classList.add('zooming'));
+  setTimeout(()=>{if(ep!==EP)return;setStage(html);const n=stage.querySelector('svg');if(n)n.classList.add('arrive');cb&&cb()},620)}
+function zoomFind(){
+  setStage(plantScene({done:1,sun:1,water:1,co2:1,zoom:1}));
+  panel('Zoom into a leaf',`<div class="info"><p>Where in the plant does this all happen? Let's shrink down and go inside a leaf.</p></div><p class="task"><b>Your job:</b> click the glowing leaf to zoom in.</p>`);
+  clickFn=e=>{if(!e.target.closest('[data-zoom]'))return;clickFn=null;
+    zoomTo(58,55,cellSVG(),()=>{
+      panel('Find the food factory',`<div class="info"><p>You're looking at <b>one plant cell</b> from inside the leaf. It has many organelles, but only one kind does photosynthesis: the <b class="ccp">chloroplast</b>. Chloroplasts are small, green and oval-shaped, with stacks inside.</p></div><p class="task"><b>Your job:</b> click a chloroplast.</p>`);
+      clickFn=ev=>{const o=ev.target.closest('[data-org]');if(!o)return;
+        const sv=stage.querySelector('svg');
+        if(o.dataset.org!=='chl'){S.slips++;fb(`That's the <b>${o.dataset.name}</b>. Look for the small, green, oval organelles.`,'no');
+          if(!o.dataset.named){o.dataset.named=1;sv.insertAdjacentHTML('beforeend',`<text x="${o.dataset.x}" y="${+o.dataset.y-(o.dataset.org==='nuc'?66:o.dataset.org==='vac'?0:26)}" class="lab c">${o.dataset.name}</text>`)}return}
+        clickFn=null;o.classList.add('picked');
+        fb(`<b>Good job!</b> That's a <b class="ccp">chloroplast</b> — where photosynthesis happens. Zooming in…`,'ok');
+        const ep=EP;setTimeout(()=>ep===EP&&zoomTo(o.dataset.x/8,o.dataset.y/5.2,chloroSVG({}),()=>{
+          fb(`<b>You made it inside a chloroplast!</b>`,'ok');note(`<p>Plant → leaf → plant cell → <b class="ccp">chloroplast</b>. Photosynthesis happens inside the chloroplast.</p>`);unlock()}),900)};
+    })};
+}
+function zoomLabel(){
+  const order=['outer','inner','stroma','thylakoid','granum'];
+  const INFO={
+    outer:()=>`<p>A chloroplast is wrapped in <b>two</b> membranes. The <b>outer membrane</b> is the very outside layer — the first thing you'd touch.</p>`,
+    inner:()=>`<p>Just inside the outer membrane is a second layer: the <b>inner membrane</b>.</p>`,
+    stroma:()=>lv(`<p>Inside the inner membrane is a space filled with stuff, surrounding the green stacks. This space is the <b>stroma</b>.</p>`,`<p>The <b>stroma</b> is the <b>space</b> inside the inner membrane that surrounds the stacks.</p>`),
+    thylakoid:()=>`<p>See the flat green discs? Each <b>one</b> disc is a <b>thylakoid</b>. The thylakoid membrane contains <b class="ccp">chlorophyll</b> to absorb sunlight.</p>`,
+    granum:()=>`<p>Thylakoids are piled up like a stack of coins. A whole <b>stack of thylakoids</b> is called a <b>granum</b>.</p>`};
+  const hint={outer:'the outermost layer',inner:'the layer just inside the outer one',stroma:'the open space around the stacks',thylakoid:'one single disc',granum:'a whole stack of discs'};
+  const placed={};let i=0;
+  const draw=()=>setStage(chloroSVG({zones:true,placed}));
+  const ask=()=>{const k=order[i];draw();
+    panel(`Label the chloroplast (${i+1} of 5)`,`<div class="info">${INFO[k]()}</div><p class="task"><b>Your job:</b> drag the <b>${PARTS[k].n}</b> label to the box that points to it.</p>`);
+    setTokens([{id:k,label:PARTS[k].n,c:'cp'}],(id,z)=>{
+      if(z!==id){S.slips++;fb(`<b>Not quite.</b> Look for the line that ends on ${hint[id]}.`,'no');return false}
+      placed[id]=1;draw();
+      if(i<order.length-1){fb(`<b>Good job!</b> That's the ${PARTS[id].n.toLowerCase()}.`,'ok');unlock('Next part →',()=>{i++;ask()})}
+      else{fb(`<b>Good job — all five parts labeled!</b>`,'ok');
+        note(lv(`<p>Chloroplast parts: <b>outer membrane</b>, <b>inner membrane</b>, <b>stroma</b>, <b>thylakoid</b>, <b>granum</b>. The thylakoid membrane contains chlorophyll to absorb sunlight.</p>`,
+          `<ul><li><b>Stroma</b> — space</li><li><b>Thylakoid</b> — contains chlorophyll</li><li><b>Granum</b> — stack of thylakoids</li><li><b>Outer</b> and <b>inner membrane</b></li></ul>`));unlock()}
+      return true});
+  };
+  ask();
+}
+
+/* ---------- station 3: light-dependent ---------- */
+let M={};const drawM=z=>setStage(mapSVG(M,z||[]));
+const LDSTEPS=['Photosystems absorb sunlight','Electron transport chain moves high-energy electrons (e⁻)','H₂O splits and O₂ is produced','ATP synthase uses a charge gradient to make ATP'];
+const LDRUN=()=>H()?{glow:1,etc:1,split:1,o2:1,synth:1}:{glow:1,etc:1};
+function ldIntro(){
+  M={dimR:1};drawM();
+  panel('Two sets of reactions',`<div class="info"><p>This is a map of the inside of a chloroplast. Overall, photosynthesis transforms <b>light energy</b> into <b>chemical energy</b>, and it happens in <b>two sets of reactions</b>:</p><ul><li><b>Left:</b> the <b>light-dependent reactions</b>, in the <b>thylakoid membrane</b>${lv('',' — light energy → chemical energy (ATP, NADPH: short term)')}</li><li><b>Right:</b> the <b>light-independent reactions</b> (Calvin cycle), in the <b>stroma</b>${lv('',' — chemical energy → chemical energy (glucose: long term)')}</li></ul><p>We'll start on the left.</p></div>`);
+  unlock("Let's start →");
+}
+function ldCarriers(){
+  M={dimR:1};const seen={};
+  const draw=()=>{M.clickz=1;drawM(['cNADP','cADP'].filter(k=>!seen[k]));M.clickz=0};draw();
+  panel('Meet the energy carriers',`<div class="info">${lv(
+    `<p>In the middle of the map are two molecules you'll use in both sets of reactions: <b class="cea">NADP⁺</b> and <b class="cea">ADP</b>.</p><p>They are <b>energy carriers</b>. Think of them as rechargeable batteries that are empty right now. The light-dependent reactions <b>charge them up</b>, and the Calvin cycle <b>uses up</b> their energy.</p>`,
+    `<p>In the middle of the map are <b class="cea">NADP⁺</b> and <b class="cea">ADP</b>: the <b>uncharged</b> forms of the short-term energy carriers.</p><p>In the light-dependent reactions they pick up energy and become <b class="cst">NADPH</b> and <b class="cst">ATP</b>. In the Calvin cycle they give that energy away and turn back into NADP⁺ and ADP, over and over.</p>`)}</div><p class="task"><b>Your job:</b> click <b>NADP⁺</b> and then <b>ADP</b> in the middle of the map to learn about each one.</p>`);
+  const FACT={cNADP:lv(`<b class="cea">NADP⁺</b> is an empty energy carrier. When it's loaded with energy, it becomes <b class="cst">NADPH</b>.`,`<b class="cea">NADP⁺</b> is an <b>electron acceptor</b>: it picks up high-energy electrons from the electron transport chain and becomes <b class="cst">NADPH</b>.`),
+    cADP:lv(`<b class="cea">ADP</b> is an empty energy carrier. When it's loaded with energy, it becomes <b class="cst">ATP</b>.`,`<b class="cea">ADP</b> gets loaded with energy by <b>ATP synthase</b> and becomes <b class="cst">ATP</b>.`)};
+  clickFn=e=>{const z=e.target.closest('[data-zone]');if(!z||!FACT[z.dataset.zone]||seen[z.dataset.zone])return;seen[z.dataset.zone]=1;draw();
+    if(seen.cNADP&&seen.cADP){fb(`<b>Good job!</b> ${FACT[z.dataset.zone]}<br>Keep an eye on these two. You'll charge them up in this station.`,'ok');unlock()}
+    else fb(`<b>Good job!</b> ${FACT[z.dataset.zone]} Now click the other one.`,'ok')};
+}
+function ldFeed(){
+  M={dimR:1};drawM(['thyl']);
+  panel('Power up the thylakoids',`<div class="info"><p>The light-dependent reactions need <b>two</b> things to get started: an energy source and one reactant.</p></div><p class="task"><b>Your job:</b> drag the two things these reactions need onto the thylakoids.</p>`);
+  setTokens(shuffle([T.sun,T.water,T.co2]),id=>{
+    if(id==='co2'){fb(`<b>Not here.</b> Carbon dioxide is used in the <b>light-independent reactions</b> in the stroma — that's the next station.`,'no');return false}
+    M[id]=1;drawM(M.sun&&M.water?[]:['thyl']);
+    if(M.sun&&M.water){fb(`<b>Good job!</b> Sunlight and water are both in.`,'ok');unlock()}else fb(`<b>Good job!</b> ${id==='sun'?'Sunlight':'Water'} is in. One more!`,'ok');
+    return true});
+}
+function ldRun(){
+  M={dimR:1,sun:1,water:1};
+  if(!H()){
+    M.clickz=1;drawM(['thyl']);M.clickz=0;
+    panel('Capture the light',`<div class="info"><p>The <b>thylakoid membrane</b> contains <b class="ccp">chlorophyll</b>, which <b>absorbs sunlight</b> (energy).</p></div><p class="task"><b>Your job:</b> click the thylakoid stack to absorb the light.</p>`);
+    clickFn=e=>{if(!e.target.closest('[data-zone="thyl"]'))return;clickFn=null;M.glow=1;M.etc=1;drawM();
+      fb(`<b>Good job — light energy captured!</b> That energy powers a set of reactions called the <b>electron transport chain</b>. Watch the electron (e⁻) move along it.`,'ok');unlock()};
+    return;
+  }
+  drawM();let next=0;const sh=shuffle([0,1,2,3]);
+  const FX=[()=>{M.glow=1},()=>{M.etc=1},()=>{M.split=1;M.o2=1},()=>{M.synth=1}];
+  const hints=['Start at the very beginning: nothing can happen until the light energy is captured.','Once light is absorbed, its energy is carried by high-energy electrons…','The electrons that moved away get replaced when a molecule splits — which one gives off O₂?','The last step builds up a charge gradient and uses it…'];
+  const render=()=>{pb.querySelector('.seq').innerHTML=[...sh].sort((a,b)=>(a<next?a:9)-(b<next?b:9)).map(i=>`<button class="seqb ${i<next?'done':''}" data-i="${i}" ${i<next?'disabled':''} type="button">${i<next?`<b>${i+1}</b>`:''}${LDSTEPS[i]}</button>`).join('');
+    pb.querySelectorAll('.seqb:not(.done)').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;
+      if(i!==next){S.slips++;fb(`<b>Not yet.</b> ${hints[next]}`,'no');return}
+      FX[i]();next++;drawM();render();
+      if(next<4)fb(`<b>Good job!</b> Step ${i+1}: ${LDSTEPS[i].toLowerCase()}. What comes next?`,'ok');
+      else{fb(`<b>Good job — all four steps in order!</b>`,'ok');unlock()}})};
+  panel('Run the four steps',`<div class="info"><p>The light-dependent reactions happen in <b>four steps</b>. Each step sets up the next one: first the light is captured, then its energy moves, then water splits, and finally ATP is made.</p></div><p class="task"><b>Your job:</b> click the steps in the order they happen. Watch the map change as each one runs.</p><div class="seq"></div>`);
+  render();
+}
+function ldCharge(){
+  M={dimR:1,sun:1,water:1,...LDRUN()};drawM(['thyl']);
+  panel('Store the energy',`<div class="info">${lv(`<p>The electron transport chain stores the captured energy in the <b>energy carriers</b> you met earlier. The empty carriers, <b class="cea">ADP</b> and <b class="cea">NADP⁺</b>, get loaded with energy and become <b class="cst">ATP</b> and <b class="cst">NADPH</b>.</p>`,`<p>The electron transport chain and ATP synthase store the energy in <b>short-term</b> energy carriers: <b class="cea">NADP⁺</b> becomes <b class="cst">NADPH</b>, and <b class="cea">ADP</b> becomes <b class="cst">ATP</b>.</p>`)}</div><p class="task"><b>Your job:</b> drag ADP and NADP⁺ onto the thylakoids to load them with energy.</p>`);
+  const after=()=>{M.made=1;M.o2=Math.max(M.o2||0,1);drawM(['air']);
+    pb.innerHTML=`<div class="info"><p><b>ATP</b> and <b>NADPH</b> now carry chemical energy to the other side of the chloroplast. But there's something left over: <b class="cpr">oxygen</b>. ${lv('The plant doesn\'t need it, so it gets <b>released as a byproduct</b>.','It came from the water that split in step 3, and the plant releases it.')}</p></div><p class="task"><b>Your job:</b> drag the oxygen out of the chloroplast.</p>`;
+    setTokens([T.o2],(id,z)=>{if(z!=='air')return false;M.o2=2;drawM();fb(`<b>Good job — oxygen released!</b> That's the oxygen you breathe.`,'ok');
+      note(lv(`<p><b>Light-dependent reactions</b> in the <b>thylakoid membrane</b>:</p><ul><li>The thylakoid membrane contains chlorophyll to absorb sunlight (energy)</li><li>A set of reactions called the <b>electron transport chain</b> produces <b class="cst">ATP + NADPH</b> (energy) and releases <b class="cpr">oxygen</b> (byproduct)</li></ul>`,
+        `<p><b>Light-dependent reactions</b> transform light energy into chemical energy (<b class="cst">ATP, NADPH</b> — short term):</p><ol><li>Photosystems absorb sunlight</li><li>Electron transport chain (high-energy e⁻)</li><li>H₂O splits and O₂ is produced</li><li>ATP synthase uses a charge gradient to make ATP</li></ol>`));unlock();return true})};
+  setTokens([T.adp,T.nadp],id=>{if(id==='adp')M.bA=1;else M.bN=1;
+    if(M.bA&&M.bN){fb(`<b>Good job!</b> ADP → <b class="cst">ATP</b> and NADP⁺ → <b class="cst">NADPH</b>.`,'ok');after()}else{drawM(['thyl']);fb(`<b>Good job!</b> ${id==='adp'?'ADP became ATP':'NADP⁺ became NADPH'}. Now the other one.`,'ok')}return true});
+}
+const ldBg=()=>mapSVG({dimR:1,sun:1,water:1,...LDRUN(),made:1,o2:2});
+
+/* ---------- station 4: Calvin ---------- */
+const CV=()=>({dimL:1,sun:1,water:1,glow:1,etc:1,o2:2,made:1,...(H()?{synth:1}:{})});
+const PGAL_INFO=`<b>PGAL</b> (short for <i>phosphoglyceraldehyde</i>) is a small <b>3-carbon sugar</b>. PGAL molecules are the building blocks used to make <b class="clt">glucose</b>.`;
+function cvIntro(){
+  M=CV();drawM();
+  panel('Welcome to the stroma',`<div class="info"><p>Now the right side: the <b>light-independent reactions</b>, also called the <b>dark reactions</b> or the <b>Calvin cycle</b>. They happen in the <b>stroma</b> of the chloroplast.</p><p>This set of reactions uses <b class="cst">ATP and NADPH</b> to convert <b class="cre">carbon dioxide</b> into <b class="clt">glucose</b>${lv(' (energy)',' — turning short-term energy into long-term energy')}.</p></div>`);
+  unlock("Let's build glucose →");
+}
+function cvA1(){
+  M=CV();drawM(['stroma']);
+  panel('Bring in the reactant',`<div class="info"><p>The Calvin cycle needs one reactant from the air outside the plant.</p></div><p class="task"><b>Your job:</b> drag the reactant the Calvin cycle uses into the stroma.</p>`);
+  setTokens(shuffle([T.co2,T.water]),id=>{if(id==='water'){fb(`<b>Not here.</b> Water was used in the <b>light-dependent reactions</b> in the thylakoids. The Calvin cycle takes in a gas from the air.`,'no');return false}
+    M.co2=1;drawM();fb(`<b>Good job!</b> Carbon dioxide has entered the stroma.`,'ok');unlock();return true});
+}
+function cvA2(){
+  M={...CV(),co2:1};drawM(['cycle']);const used={};
+  panel('Power the Calvin cycle',`<div class="info"><p>Building glucose takes energy. The Calvin cycle gets its energy from the carriers made on the light-dependent side: <b class="cst">ATP</b> and <b class="cst">NADPH</b>.</p></div><p class="task"><b>Your job:</b> drag ATP and NADPH into the Calvin cycle.</p>`);
+  setTokens([T.atp,T.nadph],id=>{used[id]=1;M.toC=1;
+    if(used.atp&&used.nadph){M.spin=1;drawM();fb(`<b>Good job — the Calvin cycle is running!</b> It's using the energy in ATP and NADPH to turn CO₂ into something new.`,'ok');unlock()}
+    else{drawM(['cycle']);fb(`<b>Good job!</b> One more energy carrier to go.`,'ok')}return true});
+}
+function gluStep(base,title,info,doneMsg){return ()=>{
+  M={...CV(),...base()};drawM(['glu']);
+  panel(title,`<div class="info">${info()}</div><p class="task"><b>Your job:</b> drag the <b>product</b> the Calvin cycle makes into the dashed box on the right.</p>`);
+  setTokens(shuffle([T.glu,T.o2,T.water]),id=>{
+    if(id==='o2'){fb(`<b>Not this one.</b> Oxygen is made by the <b>light-dependent</b> reactions. The Calvin cycle makes a sugar.`,'no');return false}
+    if(id==='water'){fb(`<b>Not this one.</b> Water is a reactant of the light-dependent reactions, not a product of the Calvin cycle.`,'no');return false}
+    M.glu=1;if(H())M.regen=1;drawM();fb(doneMsg(),'ok');unlock();return true});
+}}
+const cvA3=gluStep(()=>({co2:1,toC:1,spin:1}),'Collect the product',()=>`<p>The Calvin cycle used ATP, NADPH and carbon dioxide to build a new molecule: the <b>long-term energy</b> the plant uses as food.</p>`,
+  ()=>`<b>Good job — glucose!</b> The Calvin cycle converted carbon dioxide into <b class="clt">glucose</b>.`);
+function cvH1(){
+  M=CV();drawM(['c5']);
+  panel('Step 1: Grab the CO₂',`<div class="info"><p>The cycle starts with a <b>5C molecule</b> (5 carbons) at spot ①. The enzyme <b>rubisco</b> attaches carbon dioxide to it, which makes the <b>3C molecule</b> at spot ②.</p></div><p class="task"><b>Your job:</b> drag the correct reactant onto the 5C molecule.</p>`);
+  setTokens(shuffle([T.co2,T.water]),id=>{if(id==='water'){fb(`<b>Not here.</b> Water was used in the light-dependent reactions. Rubisco attaches a gas from the air to the 5C molecule.`,'no');return false}
+    M.co2=1;M.c3=1;M.rub=1;drawM();fb(`<b>Good job!</b> Rubisco joined CO₂ to the 5C molecule, making the ② <b>3C molecule</b>.`,'ok');unlock();return true});
+}
+function cvH2(){
+  M={...CV(),co2:1,c3:1,rub:1};drawM(['c3']);const used={};
+  panel('Step 2: Add energy',`<div class="info"><p>To turn the 3C molecule into <b>PGAL</b> at spot ③, the cycle spends the energy stored in <b class="cst">ATP and NADPH</b>.</p><p>${PGAL_INFO}</p></div><p class="task"><b>Your job:</b> drag ATP and NADPH onto the 3C molecule.</p>`);
+  setTokens([T.atp,T.nadph],id=>{used[id]=1;M.toC=1;
+    if(used.atp&&used.nadph){M.pgal=1;drawM();fb(`<b>Good job!</b> The 3C molecule became ③ <b>PGAL</b>, using the energy from ATP and NADPH.`,'ok');unlock()}
+    else{drawM(['c3']);fb(`<b>Good job!</b> One more energy carrier to go.`,'ok')}return true});
+}
+const cvH3=gluStep(()=>({co2:1,c3:1,rub:1,toC:1,pgal:1}),'Step 3: Make glucose',()=>`<p>${PGAL_INFO}</p><p>Using PGAL, the Calvin cycle builds its product: the <b>long-term energy</b> the plant uses as food.</p>`,
+  ()=>`<b>Good job — glucose!</b> PGAL was used to build <b class="clt">glucose</b>.<br><br>Look at the new arrow from <b>PGAL back to the 5C molecule</b> ①: some PGAL is used to <b>rebuild the 5C molecule</b>, so the cycle can keep going. That's why it's called a <i>cycle</i>!`);
+function cvBack(){
+  M=H()?{...CV(),co2:1,c3:1,rub:1,toC:1,pgal:1,glu:1,regen:1}:{...CV(),co2:1,toC:1,spin:1,glu:1};drawM(['ld']);const sent={};
+  panel('Recharge the carriers',`<div class="info"><p>After giving away their energy, ATP and NADPH become <b class="cea">ADP</b> and <b class="cea">NADP⁺</b> again. They go <b>back to the light-dependent reactions</b> to be loaded with energy again.</p></div><p class="task"><b>Your job:</b> drag ADP and NADP⁺ back to the light-dependent side.</p>`);
+  setTokens([T.adp,T.nadp],id=>{sent[id]=1;M.back=1;
+    if(sent.adp&&sent.nadp){M.spin=1;M.dimL=0;drawM();fb(`<b>Good job — the whole chloroplast is running!</b> The two sides keep passing energy carriers back and forth.`,'ok');
+      note(lv(`<p><b>Light-independent reactions</b> (aka dark reactions or Calvin cycle) in the <b>stroma</b>: a set of reactions that use <b class="cst">ATP/NADPH</b> to convert <b class="cre">carbon dioxide</b> to <b class="clt">glucose</b> (energy). <b class="cea">NADP⁺</b> and <b class="cea">ADP</b> return to the light-dependent reactions.</p>`,
+        `<p><b>Light-independent reactions</b> (Calvin cycle, dark reactions) transform chemical energy (ATP, NADPH) into chemical energy (<b class="clt">glucose</b>, long term, used by heterotrophs):</p><ol><li>5C molecule + CO₂ (enzyme rubisco)</li><li>3C molecule (uses ATP + NADPH)</li><li>PGAL → glucose, and rebuilds the 5C molecule</li></ol>`));unlock()}
+    else{drawM(['ld']);fb(`<b>Good job!</b> One more to send back.`,'ok')}return true});
+}
+const cvBg=()=>mapSVG({...FULL,spin:1,synth:H()?1:0});
+
+/* ---------- station 5: guided review map ---------- */
+function mapStep(){
+  const order=['ld','locL','sun','water','charged','o2','li','locR','co2','empty','glu'];
+  const CLUE={ld:'This side needs light: it is where sunlight is captured.',locL:'Where do the light-dependent reactions happen? The membrane that contains chlorophyll.',
+    sun:'The energy source that chlorophyll absorbs.',water:'The reactant the light-dependent reactions take in.',charged:'The energy carriers made by the light-dependent reactions and carried to the Calvin cycle.',
+    o2:'The byproduct released by the light-dependent reactions.',li:'This side converts CO₂ into glucose. It has three names!',locR:'Where does the Calvin cycle happen? The space inside the chloroplast.',
+    co2:'The reactant from the air that enters the Calvin cycle.',empty:'After their energy is used, these return to the light-dependent reactions to be recharged.',glu:'The long-term energy product made by the Calvin cycle.'};
+  const where={ld:'the heading on the left',locL:'the label under the stack on the left',sun:'the top-left corner',water:'the far left',charged:'the bottom middle',o2:'the bottom-left corner',li:'the heading on the right',locR:'the label inside the right side',co2:'the bottom-right corner',empty:'the top middle',glu:'the far right'};
+  const placed={};let i=0;
+  const ask=()=>{const k=order[i];setStage(finalSVG(placed));
+    panel(`Put it all together (${i+1} of ${order.length})`,`<div class="info"><p><b>Clue:</b> ${CLUE[k]}</p></div><p class="task"><b>Your job:</b> drag <b>${FZ[k][4]}</b> to the right box on the map.</p>`);
+    setTokens([{id:k,label:FZ[k][4],c:{sun:'su',water:'re',co2:'re',o2:'pr',glu:'lt',empty:'ea',charged:'st'}[k]||'cp'}],(id,z)=>{
+      if(z!==id){S.slips++;fb(`<b>Not quite.</b> Hint: look at ${where[id]} of the map.`,'no');return false}
+      placed[id]=1;setStage(finalSVG(placed));
+      if(i<order.length-1){fb(`<b>Good job!</b>`,'ok');const ep=EP;setTimeout(()=>{if(ep===EP){i++;ask()}},900)}
+      else{fb(`<b>Good job — you built the whole map from memory!</b> You've got the basics down. Next: what changes how <i>fast</i> photosynthesis happens?`,'ok');unlock('On to rate factors →')}
+      return true});
+  };
+  panel('Put it all together',`<div class="info"><p>Time to show what you know! You'll get one clue at a time. Use it to place each label on a blank chloroplast map.</p></div>`);
+  setStage(finalSVG({}));unlock('Start →',ask);
+}
+
+/* ---------- station 6: rate factors lab ---------- */
+const L={light:80,water:80,co2:80,temp:27,glu:0};let raf=0,bub=[];
+const tf=T=>Math.max(0,1-((T-27)/20)**2);
+const rates=()=>{const ld=Math.min(L.light,L.water)/100*tf(L.temp);const cal=Math.min(L.light,L.water,L.co2)/100*tf(L.temp);return{ld,cal}};
+function stopLab(){if(raf)cancelAnimationFrame(raf);raf=0;bub=[]}
+const SL=[['light','Light intensity','%'],['water','Water','%'],['co2','Carbon dioxide (CO₂)','%'],['temp','Temperature','°C']];
+function labUI(active){return `<div class="sls" style="display:grid;gap:10px">${SL.map(([k,n,u])=>`<div class="sl ${active.includes(k)?'':'off'}"><label for="s_${k}">${n}</label><output id="o_${k}">${L[k]}${u==='%'?'%':' °C'}</output><input type="range" id="s_${k}" min="0" max="${k==='temp'?50:100}" value="${L[k]}" ${active.includes(k)?'':'disabled'}></div>`).join('')}</div>`}
+function labUpdate(){
+  const {ld,cal}=rates();const g=id=>document.getElementById(id);if(!g('lsun'))return;
+  g('lsun').setAttribute('opacity',(.12+.88*L.light/100).toFixed(2));g('ldark').setAttribute('opacity',((1-L.light/100)*.6).toFixed(2));g('lbeam').setAttribute('opacity',(L.light/100*.35).toFixed(2));
+  [...g('lco2').children].forEach((c,i)=>c.style.display=i<Math.round(L.co2/20)?'':'none');
+  [...g('ldrops').children].forEach((c,i)=>c.style.display=i<Math.round(L.water/20)?'':'none');
+  g('lsoil').style.fill=`color-mix(in srgb,#5c3d22 ${L.water}%,#dcc08a)`;
+  const hh=L.temp/50*230;g('lmerc').setAttribute('y',370-hh);g('lmerc').setAttribute('height',hh+10);
+  const tc=`color-mix(in srgb,#e03131 ${L.temp*2}%,#339af0)`;g('lmerc').style.fill=tc;g('lbulb').style.fill=tc;g('ltemp').textContent=L.temp+' °C';
+  g('lglow').setAttribute('opacity',(ld*.45).toFixed(2));
+  g('inL').setAttribute('opacity',(.15+.85*ld).toFixed(2));g('inR').setAttribute('opacity',(.15+.85*cal).toFixed(2));
+  const p=x=>Math.round(x*100);
+  g('mO').setAttribute('width',(208*ld).toFixed(1));g('vO').textContent=p(ld)+'%';g('mG').setAttribute('width',(208*cal).toFixed(1));g('vG').textContent=p(cal)+'%';
+}
+function labStart(active,check){
+  setStage(labSVG());
+  SL.forEach(([k,,u])=>{const s=document.getElementById('s_'+k);if(!s)return;s.oninput=()=>{L[k]=+s.value;document.getElementById('o_'+k).textContent=L[k]+(u==='%'?'%':' °C');labUpdate();check&&check()}});
+  labUpdate();
+  const layer=document.getElementById('lbub');let last=performance.now();
+  const tick=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;const {ld}=rates();
+    if(bub.length<40&&Math.random()<ld*dt*9){const pts=[[300,300],[520,256],[300,200],[515,165],[400,90]];const [x,y]=pts[Math.floor(Math.random()*pts.length)];
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',5+Math.random()*5);c.setAttribute('class','bub');layer.appendChild(c);bub.push({c,x:x+(Math.random()-.5)*30,y,v:40+Math.random()*30,a:1})}
+    bub=bub.filter(b=>{b.y-=b.v*dt;b.x+=Math.sin(b.y/20)*.4;b.a-=dt*.35;if(b.a<=0||b.y<0){b.c.remove();return false}b.c.setAttribute('cx',b.x.toFixed(1));b.c.setAttribute('cy',b.y.toFixed(1));b.c.setAttribute('opacity',b.a.toFixed(2));return true});
+    raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+}
+function labIntro(){
+  Object.assign(L,{light:80,water:80,co2:80,temp:27});
+  panel('What changes the rate?',`<div class="info"><p>You know the basics. Now let's find out what makes photosynthesis go <b>faster or slower</b>. This is called the <b>rate</b> of photosynthesis.</p><p>Watch the plant's two products:</p><ul><li><b class="cpr">Blue bubbles = oxygen</b>, made by the light-dependent reactions</li><li><b class="clt">Glucose</b>, made by the Calvin cycle</li></ul><p>The <b>meters at the top of the simulation</b> show how fast each product is being made.</p><p>The small chloroplast at the bottom right shows which side is working: the brighter it is, the faster that side is running.</p></div>`+labUI([]));
+  labStart([]);unlock("Let's experiment →");
+}
+function factor(k,title,info,task,done,msg,start){return ()=>{
+  Object.assign(L,start||{light:80,water:80,co2:80,temp:27});let stage2=0;
+  panel(title,`<div class="info">${info()}</div><p class="task" id="ltask"><b>Try it:</b> ${task[0]}</p>`+labUI([k]));
+  const check=()=>{if(stage2===0&&done[0]()){if(task[1]){stage2=1;fb(`<b>Good job!</b> ${msg[0]()}<div class="task" style="margin-top:10px;font-weight:600"><b>Part 2 — now try:</b> ${task[1]}</div>`,'ok');$('#ltask').innerHTML=`<b>Part 2 — now try:</b> ${task[1]}`;setTimeout(()=>pfb.scrollIntoView({block:'nearest',behavior:'smooth'}),60)}else{stage2=2;fb(`<b>Good job!</b> ${msg[0]()}`,'ok');unlock()}}
+    else if(stage2===1&&done[1]()){stage2=2;fb(`<b>Good job!</b> ${msg[1]()}`,'ok');unlock()}};
+  labStart([k],check);
+}}
+const labLight=factor('light','Factor 1: Light intensity',()=>`<p>Sunlight is the energy source for the <b>light-dependent reactions</b>. Those reactions make oxygen, plus the ATP and NADPH the Calvin cycle needs to build glucose.</p>`,
+  ['slide <b>light intensity</b> down to 20% or less. Watch the bubbles and both meters at the top of the simulation.'],[()=>L.light<=20],[()=>`Less light slowed the light-dependent reactions, so <b class="cpr">oxygen</b> dropped. With less ATP and NADPH, <b class="clt">glucose</b> dropped too.`]);
+const labWater=factor('water','Factor 2: Water',()=>lv(`<p>Water is a reactant of the <b>light-dependent reactions</b>.</p>`,`<p>Water is a reactant of the <b>light-dependent reactions</b> — it's the H₂O that splits to produce O₂.</p>`),
+  ['slide <b>water</b> down to 20% or less (think: drought).'],[()=>L.water<=20],[()=>`Without enough water, the light-dependent reactions slowed: less <b class="cpr">oxygen</b>, and less <b class="clt">glucose</b> too.`]);
+const labCO2=factor('co2','Factor 3: Carbon dioxide',()=>`<p>CO₂ is used only in the <b>light-independent reactions (Calvin cycle)</b> in the stroma, where it gets converted into glucose.</p>`,
+  ['slide <b>carbon dioxide</b> down to 20% or less. Watch closely: <b>which</b> meter drops?'],[()=>L.co2<=20],[()=>`<b class="clt">Glucose</b> dropped, but <b class="cpr">oxygen</b> kept coming! CO₂ only feeds the Calvin cycle. Look at the small chloroplast: only the Calvin side dimmed.`]);
+const labTemp=factor('temp','Factor 4: Temperature',()=>lv(`<p>Photosynthesis is a set of chemical reactions. They run best at a <b>moderate</b> temperature. When it's too cold or too hot, they slow down.</p>`,`<p>Photosynthesis depends on enzymes like <b>rubisco</b>. Enzymes work best at a <b>moderate</b> temperature. When it's too cold or too hot, the reactions slow down.</p>`),
+  ['<b>Part 1:</b> it\'s cold (10 °C). Find the temperature that gets <b>oxygen to 85% or more</b>. (There are 2 parts to this step.)','make it <b>too hot</b>: raise the temperature to <b>40 °C or more</b> and watch what happens to both meters.'],[()=>rates().ld>=.85,()=>L.temp>=40],
+  [()=>`You found the sweet spot around ${L.temp} °C — a moderate temperature.`,()=>`Even with plenty of light, water and CO₂, the heat slowed ${lv('the reactions','enzymes like rubisco')} down. Both products dropped.`],{light:90,water:90,co2:90,temp:10});
+function labFinal(){
+  Object.assign(L,{light:25,water:30,co2:20,temp:12});
+  panel('Final challenge: Max production',`<div class="info"><p>Now you control <b>all four factors</b>. Whichever factor is in shortest supply holds back the whole process.</p></div><p class="task"><b>Try it:</b> set the factors so <b class="clt">glucose</b> production reaches the <b style="color:#e8590c">orange goal line (85%)</b> on the glucose meter.</p><p class="info" id="lhint" style="margin:0"></p>`+labUI(['light','water','co2','temp']));
+  let won=0;
+  const hint=()=>{const h=$('#lhint');if(!h)return;if(won){h.hidden=true;return}
+    const f={light:L.light/100,water:L.water/100,co2:L.co2/100,temp:tf(L.temp)};const k=Object.keys(f).sort((a,b)=>f[a]-f[b])[0];
+    h.innerHTML=`<b>What's holding glucose back right now:</b> ${{light:'not enough light',water:'not enough water',co2:'not enough carbon dioxide',temp:L.temp<27?'it is too cold':'it is too hot'}[k]}.`};
+  labStart(['light','water','co2','temp'],()=>{hint();if(!won&&rates().cal>=.85){won=1;hint();fb(`<b>Good job — maximum sugar!</b> Plenty of light, water and CO₂ at a moderate temperature gives the fastest rate.`,'ok');
+    $('#lhint').hidden=true;note(`<ul><li><b>Light</b> and <b>water</b> feed the light-dependent reactions → <b class="cpr">oxygen</b> (and ATP/NADPH for glucose)</li><li><b>CO₂</b> feeds the Calvin cycle → <b class="clt">glucose</b></li><li><b>Temperature</b>: best when moderate${lv('',' (enzymes like rubisco)')}; too cold or too hot slows both</li></ul>`);unlock()}});
+  document.getElementById('lgT').style.display='';hint();
+}
+
+const BUILD={
+  big:()=>[['Feed the plant',bigFeed],['Build the equation',bigEq],['Check your understanding',quiz(Q.big,()=>plantScene({done:1,sun:1,water:1,co2:1}))]],
+  zoom:()=>[['Zoom into a leaf',zoomFind],['Label the chloroplast',zoomLabel],['Check your understanding',quiz(Q.zoom,()=>chloroSVG({labels:true}))]],
+  light:()=>[['Two sets of reactions',ldIntro],['Meet the energy carriers',ldCarriers],['Power up the thylakoids',ldFeed],[H()?'Run the four steps':'Capture the light',ldRun],['Store the energy',ldCharge],['Check your understanding',quiz(Q.light,ldBg)]],
+  calvin:()=>H()?[['Welcome to the stroma',cvIntro],['Step 1: Grab the CO₂',cvH1],['Step 2: Add energy',cvH2],['Step 3: Make glucose',cvH3],['Recharge the carriers',cvBack],['Check your understanding',quiz(Q.calvin,cvBg)]]
+    :[['Welcome to the stroma',cvIntro],['Bring in the reactant',cvA1],['Power the Calvin cycle',cvA2],['Collect the product',cvA3],['Recharge the carriers',cvBack],['Check your understanding',quiz(Q.calvin,cvBg)]],
+  map:()=>[['Put it all together',mapStep]],
+  lab:()=>[['What changes the rate?',labIntro],['Factor 1: Light',labLight],['Factor 2: Water',labWater],['Factor 3: CO₂',labCO2],['Factor 4: Temperature',labTemp],['Final challenge',labFinal],['Check your understanding',quiz(Q.lab,labSVG)]]};
+
+/* ---------- completion code ---------- */
+/* Code = [random letter][3 digits that add up to 15][random letter]X, e.g. K582RX */
+const LET='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const rl=()=>LET[Math.floor(Math.random()*LET.length)];
+function makeCode(){let d;do{d=[0,0,0].map(()=>Math.floor(Math.random()*10))}while(d[0]+d[1]+d[2]!==15);return `${rl()}${d.join('')}${rl()}X`}
+const fmtDate=d=>d.toLocaleString([], {weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
+function finish(){
+  stopAuto();stopLab();S.st=ST.length;
+  if(!S.cert){S.cert={code:S.teacher?'DEMO':makeCode(),at:Date.now()};}
+  if(!S.teacher)S.max={st:ST.length,si:0};save();rail();
+  setStage(plantScene({done:1,sun:1,water:1,co2:1}));setTokens([]);
+  const pct=S.q?Math.round(S.first/S.q*100):0,mins=Math.max(1,Math.round((S.cert.at-S.t0)/60000));
+  $('#kick').textContent='Mission complete';$('#ptitle').textContent='Sugar Factory certificate';
+  pb.innerHTML=`<div class="cert"><div class="nm">Mission complete!</div><p style="margin:0">You completed the photosynthesis simulation.</p>
+<dl><dt>Level</dt><dd>${H()?'Honors':'Academic'}</dd><dt>Right on first try</dt><dd>${S.first} of ${S.q} questions (${pct}%)</dd><dt>Re-taught &amp; retried</dt><dd>${S.retries}</dd><dt>Activity slips</dt><dd>${S.slips}</dd><dt>Time</dt><dd>${mins} min</dd><dt>Finished</dt><dd>${fmtDate(new Date(S.cert.at))}</dd></dl>
+<div><div class="kick" style="margin-bottom:4px">Completion code</div><div class="code">${S.cert.code}</div></div></div>`;
+  fb('');pnote.hidden=true;prevBtn.hidden=true;$('#chip').hidden=S.teacher;$('#chip').textContent=`Right first try: ${S.first}/${S.q}`;
+  unlock('Start over',()=>{if(!S.teacher){try{localStorage.removeItem(KEY)}catch(e){}}location.reload()});nextBtn.classList.add('ghostb');
+}
+
+/* ---------- teacher mode ---------- */
+const tbar=$('#tbar'),jump=$('#jump');
+function buildJump(){jump.innerHTML=ST.map((st,i)=>`<optgroup label="${i+1}. ${st.n}">${BUILD[st.k]().map((x,j)=>`<option value="${i}:${j}">${i+1}.${j+1} ${x[0]}</option>`).join('')}</optgroup>`).join('')+`<option value="end">Certificate screen</option>`}
+function syncJump(){if(S.teacher)jump.value=`${S.st}:${si}`}
+jump.onchange=()=>{if(jump.value==='end'){S.cert=null;finish();return}const [a,b]=jump.value.split(':').map(Number);runStation(a,{si:b})};
+function enterTeacher(l){
+  Object.assign(S,{max:null,level:l,teacher:1,st:0,si:0,qk:0,q:0,first:0,retries:0,slips:0,done:{},ans:{},t0:Date.now(),cert:null});
+  tbar.hidden=false;tbar.querySelector('span').textContent=`Teacher mode (${l==='H'?'Honors':'Academic'}) — nothing is scored or saved`;buildJump();runStation(0);
+}
+$('#texit').onclick=()=>{location.reload()};
+let autoT=0;
+function stopAuto(){if(autoT){clearInterval(autoT);autoT=0}const b=$('#auto');if(b)b.textContent='▶ Show me this step'}
+$('#auto').onclick=()=>{if(autoT){stopAuto();return}const k0=key();$('#auto').textContent='■ Stop';
+  autoT=setInterval(()=>{if(key()!==k0||S.st>=ST.length){stopAuto();return}
+    if(!nextBtn.hidden&&nextBtn.dataset.pre==='0'&&nextBtn.dataset.fin==='1'){stopAuto();return}act()},750)};
+function act(){
+  const click=el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  if(!$('#rt').hidden){$('#rtgo').click();return}
+  if(!nextBtn.hidden&&nextBtn.dataset.pre==='0'&&nextBtn.dataset.fin==='0'){nextBtn.click();return}
+  const opt=pb.querySelector('.opt[data-i="0"]:not(:disabled)');if(opt){opt.click();return}
+  const seq=[...pb.querySelectorAll('.seqb:not(.done)')];if(seq.length){const n=pb.querySelectorAll('.seqb.done').length;const b=seq.find(x=>+x.dataset.i===n);if(b)b.click();return}
+  const zm=stage.querySelector('[data-zoom]');if(zm){click(zm);return}
+  const chl=stage.querySelector('[data-org="chl"]');if(chl&&!stage.querySelector('.picked')){click(chl);return}
+  const toks=[...tray.querySelectorAll('.tok:not(.used)')],zones=[...stage.querySelectorAll('[data-zone]')];
+  if(toks.length&&zones.length){for(const t of toks)for(const z of zones){if(!z.isConnected||!t.isConnected)continue;attempt(t,z);if(t.classList.contains('used')||!t.isConnected)return}return}
+  const cz=stage.querySelector('.zone.click');if(cz){click(cz);return}
+  const set=(k,v)=>{const s=document.getElementById('s_'+k);if(s&&!s.disabled&&+s.value!==v){s.value=v;s.oninput();return true}return false};
+  const t=$('#ptitle').textContent;
+  if(/Light intensity/.test(t))set('light',10);else if(/Water/.test(t))set('water',10);else if(/Carbon/.test(t))set('co2',10);
+  else if(/Temperature/.test(t)){if(!set('temp',27))set('temp',45)}else if(/Final/.test(t)){set('light',100)||set('water',100)||set('co2',100)||set('temp',27)}
+}
+
+/* ---------- start screen ---------- */
+function startScreen(){
+  setStage(plantScene({done:1,sun:1,water:1,co2:1}));setTokens([]);$('#rail').innerHTML=ST.map((s,i)=>`<li>${i+1}. ${s.n}</li>`).join('');
+  const old=load();
+  if(old&&!old.teacher&&old.st>=ST.length&&old.cert){Object.assign(S,old,{done:old.done||{},ans:old.ans||{},max:{st:ST.length,si:0}});finish();return}
+  const inProg=old&&!old.teacher&&old.level&&old.st<ST.length;
+  $('#kick').textContent='Photosynthesis simulation';$('#ptitle').textContent='Welcome to the Sugar Factory';
+  pb.innerHTML=`<p>Plants make their own food out of sunlight, water and air. In this mission you'll run that process yourself: feed a plant, shrink down into a chloroplast, power both sets of reactions, and then test what speeds them up or slows them down.</p>
+${inProg?`<div class="task" style="display:grid;gap:8px"><span>You have a mission in progress: <b>${old.level==='H'?'Honors':'Academic'}</b>, Station ${old.st+1}: ${ST[old.st].n}.</span><button class="btn" id="resume" type="button">Resume where I left off →</button><span class="ts" style="font-size:13px">Or choose a level below to start a brand-new mission.</span></div>`:''}
+<div><div class="f" style="font-weight:800;margin-bottom:6px">Choose your class level</div><div class="lvls"><button class="lvl" type="button" data-l="H" aria-pressed="false"><b>Honors Biology</b></button><button class="lvl" type="button" data-l="A" aria-pressed="false"><b>Academic Biology</b></button></div></div>`;
+  let lvl='';const taps={A:[],H:[]};
+  const mark=()=>pb.querySelectorAll('.lvl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lvl));
+  pb.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{lvl=b.dataset.l;mark();fb('');
+    const now=Date.now(),t=taps[lvl];t.push(now);while(t.length&&now-t[0]>4000)t.shift();if(t.length>=5)enterTeacher(lvl)});
+  if($('#resume'))$('#resume').onclick=()=>{Object.assign(S,old,{done:old.done||{},ans:old.ans||{},teacher:0,max:old.max||{st:old.st,si:old.si||0}});runStation(old.st,{si:old.si||0,qk:old.qk||0})};
+  fb('');pnote.hidden=true;prevBtn.hidden=true;
+  unlock('Start the mission →',()=>{
+    if(!lvl){fb('Please choose your class level.','no');return}
+    Object.assign(S,{level:lvl,teacher:0,st:0,si:0,qk:0,q:0,first:0,retries:0,slips:0,done:{},ans:{},max:null,t0:Date.now(),cert:null});runStation(0)});
+}
+$('#home').onclick=()=>{if(!$('#home').classList.contains('on'))return;$('#so').hidden=false;$('#sono').focus()};
+$('#sono').onclick=()=>{$('#so').hidden=true};
+$('#soyes').onclick=()=>{if(!S.teacher){try{localStorage.removeItem(KEY)}catch(e){}}location.reload()};
+startScreen();
+}
+</script>
+</body>
+</html>
